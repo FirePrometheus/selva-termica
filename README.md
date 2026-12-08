@@ -82,6 +82,11 @@ Al arrancar, el servicio deduce qué cabezal mueve cada ventilador por los nombr
 2. Pulsa **Identificar**: ese canal gira al 100 % durante 6 s y los demás bajan al 20 % (la bomba se queda al 100 %).
 3. Si sonó el trasero, quedó bien. Si no, prueba otro canal.
 
+Las rpm dicen qué cabezal tiene algo conectado y qué tan rápido gira, pero no dónde está ese ventilador dentro de la caja: eso sólo lo confirma **Identificar**. Al arrancar, el servicio corrige dos casos peligrosos y los muestra en la franja de avisos:
+
+- **Ventilador del chipset** (`Chipset Fan`, en placas X570): es parte de la placa y gira a más de 4000 rpm. Nunca se asigna a un ventilador de caja y queda en manos de la BIOS.
+- **Bomba sin cabezal**: si la bomba quedó sin asignar o en un cabezal a 0 rpm, toma el cabezal que gira como una bomba (más de 3000 rpm; primero `AIO Pump`, luego `CPU Fan`), aunque lo tuviera un ventilador de caja.
+
 Si un ventilador sigue en 0 rpm y no hay cabezales libres girando, probablemente está conectado a un hub, a la fuente (Molex/SATA) o al controlador RGB de la caja: ahí la placa no puede leerlo ni controlarlo.
 
 Al actualizar desde la 0.2 o anterior, tu configuración pasa sola a este armado: el radiador queda en el conector que tenía «Frontal superior», el frontal inferior conserva el suyo y los ventiladores del techo y la bomba se asignan a los conectores que estén girando. Confírmalos con **Identificar**.

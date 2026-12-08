@@ -33,6 +33,9 @@ public sealed class SelvaEngine : IDisposable
     Dictionary<UpdateClass, HashSet<string>> _sensorClass = new();
 
     public MachineInfo Machine { get; private set; } = new();
+    /// <summary>Changes made to the fan assignment at start, shown to the user for the first minute.</summary>
+    readonly List<string> _startNotes = new();
+    DateTime _startNotesUntil;
     public Snapshot? Last { get; private set; }
     public event Action<Snapshot>? SnapshotReady;
     public event Action<SelvaConfig>? ConfigChanged;
@@ -69,6 +72,12 @@ public sealed class SelvaEngine : IDisposable
                 changed = true;
             }
             else changed = ChannelMatcher.AutoAssign(_cfg, Machine.Channels, rpm) > 0;
+            // Every start: chipset headers back to the BIOS, and a pump left without a header gets the pump-fast one.
+            if (ChannelMatcher.Repair(_cfg, Machine.Channels, rpm) is { Count: > 0 } fixes)
+            {
+                changed = true;
+                _startNotes.AddRange(fixes);
+            }
             if (changed) Persist?.Invoke(_cfg.Clone());
         }
         var now = DateTime.UtcNow;
@@ -76,6 +85,7 @@ public sealed class SelvaEngine : IDisposable
         _stop = false;
         _loop = new Thread(Loop) { IsBackground = true, Name = "selva-loop", Priority = ThreadPriority.AboveNormal };
         _watchdog = new Thread(Watchdog) { IsBackground = true, Name = "selva-watchdog" };
+        _startNotesUntil = DateTime.UtcNow.AddMinutes(2);
         _loop.Start(); _watchdog.Start();
         // WMI can take seconds: read the inventory only once fans are under control and clients can connect.
         _ = Task.Run(ReadInventory);
@@ -195,6 +205,7 @@ public sealed class SelvaEngine : IDisposable
         foreach (var f in outp.Fans)
             if (f.Duty < 0 && f.ChannelId is not null && values.TryGetValue(f.ChannelId, out var cv) && cv is { } c) f.Duty = Math.Round(c, 1);
 
+        if (_startNotes.Count > 0 && now < _startNotesUntil) outp.Alerts.AddRange(_startNotes.Select(n => "Corregido al iniciar: " + n));
         if (_watchdogTripped) { outp.Alerts.Add("El watchdog devolvió los ventiladores a la BIOS tras un bloqueo; control restablecido."); _watchdogTripped = false; }
 
         var snap = new Snapshot

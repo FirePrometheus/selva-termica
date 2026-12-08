@@ -10,6 +10,13 @@ public static class ChannelMatcher
     /// <summary>Above this a header is more likely a pump than a 120/140 mm case fan.</summary>
     public const double PumpLikeRpm = 3000;
 
+    /// <summary>
+    /// Headers wired to a fan that is part of the board itself (X570 chipset fan, VRM fan). Their
+    /// small fans spin at 4000+ rpm and must stay under BIOS control: never assign them to a case fan.
+    /// </summary>
+    public static bool IsBuiltIn(FanChannelInfo c) =>
+        new[] { "Chipset", "PCH", "VRM" }.Any(w => c.Name.Contains(w, StringComparison.OrdinalIgnoreCase));
+
     /// <param name="allowSilent">With speeds known, whether a header reading 0 rpm may still be chosen by its name.</param>
     public static int AutoAssign(SelvaConfig cfg, IReadOnlyList<FanChannelInfo> channels, IReadOnlyDictionary<string, double?>? rpm = null, bool allowSilent = true)
     {
@@ -31,7 +38,7 @@ public static class ChannelMatcher
         }
 
         static bool Has(FanChannelInfo c, params string[] words) => words.Any(w => c.Name.Contains(w, StringComparison.OrdinalIgnoreCase));
-        static bool Board(FanChannelInfo c) => c.HardwareKind != HardwareKind.Gpu;
+        static bool Board(FanChannelInfo c) => c.HardwareKind != HardwareKind.Gpu && !IsBuiltIn(c);
         static bool IsPumpHeader(FanChannelInfo c) => Has(c, "pump", "aio", "w_pump", "bomba");
         static bool IsCpuHeader(FanChannelInfo c) => Has(c, "CPU Fan", "CPU_FAN") && !Has(c, "opt");
         static bool IsCpuOpt(FanChannelInfo c) => Has(c, "CPU Optional", "CPU_OPT", "CPU Opt");
@@ -87,10 +94,57 @@ public static class ChannelMatcher
             if (f.Role != FanRole.Gpu && f.ChannelId is { } id && !(rpm.TryGetValue(id, out var r) && r is > 0))
                 f.ChannelId = null;
         AutoAssign(cfg, channels, rpm, allowSilent: false);
+        Repair(cfg, channels, rpm, savePrevious: false);
         // A fan that found nothing better keeps its old header.
         foreach (var f in cfg.Fans)
             if (f.ChannelId is null && before[f] is { } old && !cfg.Fans.Any(o => o.ChannelId == old)) f.ChannelId = old;
         return cfg.Fans.Where(f => before[f] != f.ChannelId).Select(f => (f, before[f], f.ChannelId)).ToList();
+    }
+
+    /// <summary>
+    /// Safety fixes applied on every start and after a reassignment:
+    /// fans on board-integrated headers (chipset) go back to the BIOS, and a pump without a working
+    /// header takes the pump-fast header (&gt; <see cref="PumpLikeRpm"/>) that a case fan was holding,
+    /// preferring pump-named headers, then CPU_FAN. Returns a description of each change.
+    /// </summary>
+    public static List<string> Repair(SelvaConfig cfg, IReadOnlyList<FanChannelInfo> channels, IReadOnlyDictionary<string, double?> rpm, bool savePrevious = true)
+    {
+        var changes = new List<string>();
+        var before = cfg.Fans.ToDictionary(f => f.Position, f => f.ChannelId);
+        FanChannelInfo? Ch(string? id) => id is null ? null : channels.FirstOrDefault(c => c.Id == id);
+        double R(FanChannelInfo c) => rpm.TryGetValue(c.Id, out var r) && r is { } v ? v : 0;
+        bool knowRpm = rpm.Values.Any(v => v is not null);
+
+        foreach (var f in cfg.Fans)
+            if (Ch(f.ChannelId) is { } c && IsBuiltIn(c))
+            {
+                f.ChannelId = null;
+                changes.Add($"{f.Name} estaba en «{c.Name}», el ventilador propio de la placa: vuelve a la BIOS.");
+            }
+
+        if (knowRpm)
+            foreach (var pump in cfg.Fans.Where(f => f.Role == FanRole.Pump))
+            {
+                if (Ch(pump.ChannelId) is { } cur && R(cur) > 0) continue;
+                var cand = channels
+                    .Where(c => c.HardwareKind != HardwareKind.Gpu && !IsBuiltIn(c) && R(c) > PumpLikeRpm)
+                    .Where(c => cfg.Fans.FirstOrDefault(f => f.ChannelId == c.Id) is not { Role: FanRole.Pump })
+                    .OrderByDescending(c => c.Name.Contains("pump", StringComparison.OrdinalIgnoreCase) || c.Name.Contains("aio", StringComparison.OrdinalIgnoreCase))
+                    .ThenByDescending(c => c.Name.Contains("CPU Fan", StringComparison.OrdinalIgnoreCase) || c.Name.Contains("CPU_FAN", StringComparison.OrdinalIgnoreCase))
+                    .ThenByDescending(R)
+                    .FirstOrDefault();
+                if (cand is null) continue;
+                if (cfg.Fans.FirstOrDefault(f => f.ChannelId == cand.Id) is { } holder)
+                {
+                    holder.ChannelId = null;
+                    changes.Add($"{holder.Name} soltó «{cand.Name}» ({R(cand):0} rpm), que gira como una bomba.");
+                }
+                pump.ChannelId = cand.Id;
+                changes.Add($"{pump.Name} → «{cand.Name}».");
+            }
+
+        if (changes.Count > 0 && savePrevious) cfg.PreviousChannels = before;
+        return changes;
     }
 
     /// <summary>Puts back the headers saved by the last <see cref="Reassign"/> or layout migration.</summary>

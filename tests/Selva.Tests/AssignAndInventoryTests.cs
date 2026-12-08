@@ -136,6 +136,33 @@ public class AssignAndInventoryTests
         Assert.False(cfg.InventoryMerged);
     }
 
+    [Fact]
+    public void Chipset_fan_goes_back_to_bios_and_pump_takes_cpu_fan()
+    {
+        // The user's 0.4.0 state, X570 board: case fans holding CPU_FAN (the pump) and the chipset fan.
+        var ch = AsusHeaders();
+        ch.Insert(7, new FanChannelInfo("/lpc/control/7", "Chipset Fan", "Nuvoton NCT6798D", HardwareKind.SuperIo, "/lpc/control/7/rpm"));
+        var cfg = DefaultBuild.Create();
+        cfg.Fan("front-1")!.ChannelId = Id(ch, "Chassis Fan #1");
+        cfg.Fan("front-3")!.ChannelId = Id(ch, "Chassis Fan #2");
+        cfg.Fan("top-1")!.ChannelId = Id(ch, "Chipset Fan");
+        cfg.Fan("top-2")!.ChannelId = Id(ch, "CPU Fan");
+        cfg.Fan("pump")!.ChannelId = null;
+        var rpm = Rpm(ch, ("CPU Fan", 5696), ("Chassis Fan #1", 1503), ("Chassis Fan #2", 1539), ("Chipset Fan", 4327));
+
+        var fixes = ChannelMatcher.Repair(cfg, ch, rpm);
+        Assert.Equal("CPU Fan", Name(cfg, "pump", ch));
+        Assert.Null(cfg.Fan("top-1")!.ChannelId);
+        Assert.Null(cfg.Fan("top-2")!.ChannelId);
+        Assert.Equal("Chassis Fan #1", Name(cfg, "front-1", ch));
+        Assert.Equal(3, fixes.Count);
+        Assert.Empty(ChannelMatcher.Repair(cfg, ch, rpm)); // idempotent
+
+        // And a reassignment never hands the chipset fan to a roof fan.
+        ChannelMatcher.Reassign(cfg, ch, rpm);
+        Assert.DoesNotContain(cfg.Fans, f => f.ChannelId == Id(ch, "Chipset Fan"));
+    }
+
     static string Id(List<FanChannelInfo> ch, string name) => ch.Single(c => c.Name == name).Id;
 
     [Fact]
