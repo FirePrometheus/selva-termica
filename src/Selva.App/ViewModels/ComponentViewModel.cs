@@ -136,6 +136,7 @@ public sealed partial class SpecFieldViewModel : ObservableObject
             if ((Field.Value ?? "") == value) return;
             _owner.Spec.SetManual(Field.Key, value);
             OnPropertyChanged(); OnPropertyChanged(nameof(SourceText)); OnPropertyChanged(nameof(ChipBrush)); OnPropertyChanged(nameof(IsManual));
+            OnPropertyChanged(nameof(IsConflict)); OnPropertyChanged(nameof(Watermark));
             _owner.FieldEdited();
         }
     }

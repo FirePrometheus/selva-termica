@@ -59,6 +59,8 @@ public sealed class Snapshot
     public bool SafeMode { get; set; }
     public bool Simulated { get; set; }
     public string Backend { get; set; } = "";
+    /// <summary>Speed of every fan header (channel id → rpm), assigned or not; null when it has no reading.</summary>
+    public Dictionary<string, double?> ChannelRpm { get; set; } = new();
     /// <summary>CPU used by the sampling process itself, as % of one core.</summary>
     public double SelfCpuPercent { get; set; }
     public double SelfMemoryMb { get; set; }
@@ -72,4 +74,14 @@ public sealed class MachineInfo
     public List<SensorInfo> Sensors { get; set; } = new();
     public List<FanChannelInfo> Channels { get; set; } = new();
     public List<string> Notes { get; set; } = new();
+    /// <summary>Components the PC reports about itself (WMI/SMBIOS and sensor names). Cases, coolers and fans never appear here.</summary>
+    public List<DetectedPart> Detected { get; set; } = new();
+}
+
+/// <summary>One component read from the PC itself, with the spec fields that could be read.</summary>
+public sealed class DetectedPart
+{
+    public string Kind { get; set; } = "";
+    public string Model { get; set; } = "";
+    public Dictionary<string, string> Fields { get; set; } = new();
 }

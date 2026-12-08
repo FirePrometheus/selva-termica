@@ -28,7 +28,7 @@ public sealed partial class FanViewModel : ObservableObject
     public string Name
     {
         get => Config.Name;
-        set { if (Config.Name == value) return; Config.Name = value; Changed(); }
+        set { if (Config.Name == value) return; Config.Name = value; Changed(); OnPropertyChanged(); }
     }
 
     public RoleOption? Role
@@ -78,25 +78,25 @@ public sealed partial class FanViewModel : ObservableObject
     public double FixedDuty
     {
         get => Config.FixedDuty;
-        set { value = Math.Round(value); if (Config.FixedDuty == value) return; Config.FixedDuty = value; Changed(); OnPropertyChanged(nameof(ModeLabel)); }
+        set { value = Math.Round(value); if (Config.FixedDuty == value) return; Config.FixedDuty = value; Changed(); OnPropertyChanged(); OnPropertyChanged(nameof(ModeLabel)); }
     }
 
     public double MinDuty
     {
         get => Config.MinDuty;
-        set { value = Math.Round(value); if (Config.MinDuty == value) return; Config.MinDuty = value; Changed(); }
+        set { value = Math.Round(value); if (Config.MinDuty == value) return; Config.MinDuty = value; Changed(); OnPropertyChanged(); }
     }
 
     public double Hysteresis
     {
         get => Config.Hysteresis;
-        set { value = Math.Round(value, 1); if (Config.Hysteresis == value) return; Config.Hysteresis = value; Changed(); }
+        set { value = Math.Round(value, 1); if (Config.Hysteresis == value) return; Config.Hysteresis = value; Changed(); OnPropertyChanged(); }
     }
 
     public bool AllowZero
     {
         get => Config.AllowZero;
-        set { if (Config.AllowZero == value) return; Config.AllowZero = value; Changed(); }
+        set { if (Config.AllowZero == value) return; Config.AllowZero = value; Changed(); OnPropertyChanged(); }
     }
 
     public SourceOption? Source1

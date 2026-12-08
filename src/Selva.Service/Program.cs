@@ -51,12 +51,39 @@ public sealed class SelvaWorker(ServiceOptions opt, ILogger<SelvaWorker> log, IH
         };
         _engine.Start();
         foreach (var n in _engine.Machine.Notes) log.LogWarning("{Note}", n);
+        SaveInventory(_engine.Machine);
         log.LogInformation("Selva Térmica: {Backend}, {Sensors} sensores, {Channels} canales de ventilador",
             backend.Name, _engine.Machine.Sensors.Count, _engine.Machine.Channels.Count);
 
         _server = new PipeServer(_engine, opt.PipeName, OperatingSystem.IsWindows() ? CreateSecuredPipe : null);
         _server.Start();
         return Task.CompletedTask;
+    }
+
+    /// <summary>
+    /// Local record of what this PC reported about itself, next to the program:
+    /// C:\Program Files\SelvaTermica\datos\equipo.json (only the service can write there).
+    /// </summary>
+    void SaveInventory(Selva.Core.MachineInfo m)
+    {
+        if (m.Detected.Count == 0) return;
+        try
+        {
+            var dir = Path.Combine(InstallRoot(), "datos");
+            Directory.CreateDirectory(dir);
+            var data = new { detectado = DateTimeOffset.Now, lector = m.Backend, componentes = m.Detected, cabezales = m.Channels.Select(c => new { c.Name, c.Hardware }) };
+            var tmp = Path.Combine(dir, "equipo.json.tmp");
+            File.WriteAllText(tmp, System.Text.Json.JsonSerializer.Serialize(data, Selva.Core.Json.Pretty));
+            File.Move(tmp, Path.Combine(dir, "equipo.json"), overwrite: true);
+        }
+        catch (Exception ex) { log.LogWarning(ex, "No se pudo guardar el inventario del equipo"); }
+    }
+
+    /// <summary>The service lives in &lt;install&gt;\service; the data folder goes beside it.</summary>
+    static string InstallRoot()
+    {
+        var dir = AppContext.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        return Path.GetFileName(dir).Equals("service", StringComparison.OrdinalIgnoreCase) ? Path.GetDirectoryName(dir)! : dir;
     }
 
     /// <summary>Kept out of line so the LibreHardwareMonitor assembly is only loaded when used.</summary>

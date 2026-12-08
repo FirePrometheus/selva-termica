@@ -32,6 +32,8 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
     public ObservableCollection<FanViewModel> Fans { get; } = new();
     public ObservableCollection<ComponentViewModel> Components { get; } = new();
     public ObservableCollection<string> Notes { get; } = new();
+    public ObservableCollection<ChannelRowViewModel> ChannelRows { get; } = new();
+    Dictionary<string, double?> _channelRpm = new();
     public List<ChannelOption> ChannelOptions { get; private set; } = new() { new(null, "Sin asignar") };
     public List<SourceOption> SourceOptions { get; private set; } = SensorAlias.All.Select(a => new SourceOption(a, SensorAlias.Label(a))).ToList();
     public List<SourceOption> SourceOptionsWithNone { get; private set; } = new();
@@ -57,6 +59,8 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
     [ObservableProperty] private string _newModel = "";
     [ObservableProperty] private string _themeMessage = "";
     [ObservableProperty] private bool _simulatedLoad;
+    [ObservableProperty] private string _addMessage = "";
+    [ObservableProperty] private string _detectMessage = "";
 
     public MainViewModel()
     {
@@ -132,6 +136,8 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
             .Concat(Machine.Sensors.Where(s => s.Kind == SensorKind.Temperature).Select(s => new SourceOption(s.Id, SensorTileViewModel.GroupOf(s) + " · " + s.Name)))
             .ToList();
         SourceOptionsWithNone = new List<SourceOption> { new(null, "—") }.Concat(SourceOptions).ToList();
+        ChannelRows.Clear();
+        foreach (var c in Machine.Channels) ChannelRows.Add(new ChannelRowViewModel(c));
         OnPropertyChanged(nameof(ChannelOptions)); OnPropertyChanged(nameof(SourceOptions)); OnPropertyChanged(nameof(SourceOptionsWithNone));
     }
 
@@ -160,6 +166,9 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
     {
         foreach (var v in s.Sensors) if (_tiles.TryGetValue(v.Id, out var t)) t.Update(v);
         foreach (var f in s.Fans) Fans.FirstOrDefault(x => x.Position == f.Position)?.Update(f);
+        _channelRpm = s.ChannelRpm;
+        foreach (var row in ChannelRows)
+            row.Update(s.ChannelRpm.TryGetValue(row.Id, out var r) ? r : null, Fans.FirstOrDefault(f => f.Config.ChannelId == row.Id)?.Name);
         HasAlerts = s.Alerts.Count > 0;
         AlertText = string.Join("   ·   ", s.Alerts);
         if (s.SafeMode != SafeMode) { _safeMode = s.SafeMode; OnPropertyChanged(nameof(SafeMode)); }
@@ -248,6 +257,42 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
         return _link?.IdentifyAsync(channelId) ?? Task.CompletedTask;
     }
 
+    /// <summary>Moves fans whose header reads 0 rpm to headers that do spin.</summary>
+    [RelayCommand]
+    void ReassignByRpm()
+    {
+        if (_channelRpm.Count == 0 || _channelRpm.Values.All(v => v is null)) { Toast("Todavía no hay lecturas de rpm de los cabezales; espera un segundo."); return; }
+        var changes = ChannelMatcher.Reassign(Config, Machine.Channels, _channelRpm);
+        foreach (var f in Fans) f.RefreshAll();
+        if (changes.Count == 0)
+        {
+            var free = ChannelRows.Where(r => r.Rpm is > 0 && !Fans.Any(f => f.Config.ChannelId == r.Id)).Select(r => r.Name).ToList();
+            Toast(free.Count == 0 ? "No hay cabezales libres girando: los ventiladores en 0 rpm pueden estar conectados a un hub, a la fuente o desconectados."
+                                  : "No cambió nada. Cabezales libres que giran: " + string.Join(", ", free) + ". Asígnalos a mano y confírmalos con «Identificar».");
+            return;
+        }
+        ScheduleApply();
+        Toast("Reasignado: " + string.Join(" · ", changes.Select(c => $"{c.Fan.Name} → {(c.To is null ? "sin canal" : ChannelName(c.To))}")) +
+              ". Confirma cada uno con «Identificar»: el orden entre ventiladores parecidos es una suposición.");
+    }
+
+    [RelayCommand]
+    void DetectComponents()
+    {
+        if (Machine.Detected.Count == 0)
+        {
+            DetectMessage = IsDemo ? "En modo demostración no hay hardware real que detectar." : "Windows no informó componentes. ¿El servicio corre como administrador (LocalSystem)?";
+            return;
+        }
+        var r = InventoryMerger.Merge(Config.Components, Machine.Detected, Catalog);
+        var sel = SelectedComponent?.Spec;
+        Components.Clear();
+        foreach (var c in Config.Components) Components.Add(new ComponentViewModel(this, c));
+        SelectedComponent = Components.FirstOrDefault(c => c.Spec == sel) ?? Components.FirstOrDefault();
+        ComponentsChanged();
+        DetectMessage = $"{Machine.Detected.Count} componentes detectados: {r.Added} nuevos, {r.Updated} ya estaban, {r.Fields} datos completados. La caja, el AIO y los ventiladores se agregan a mano.";
+    }
+
     partial void OnSimulatedLoadChanged(bool value)
     {
         if (_link is LocalEngineLink { Simulation: { } sim }) sim.ForcedLoad = value ? 0.95 : null;
@@ -259,9 +304,22 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
     void AddComponent()
     {
         if (NewKind is null || string.IsNullOrWhiteSpace(NewModel)) { Toast("Elige el tipo y escribe el modelo."); return; }
-        var spec = Catalog.Find(NewModel, NewKind.Kind) ?? new ComponentSpec { Kind = NewKind.Kind, Model = NewModel.Trim() }.EnsureSchema();
-        if (spec.Model != NewModel.Trim()) spec.Aliases.Add(NewModel.Trim());
+        var model = NewModel.Trim();
+        var found = Catalog.Find(model, NewKind.Kind);
+        var spec = found ?? new ComponentSpec { Kind = NewKind.Kind, Model = model }.EnsureSchema();
+        if (spec.Model != model) spec.Aliases.Add(model);
+        var already = Components.FirstOrDefault(c => c.Spec.Kind == spec.Kind && (c.Spec.Model == spec.Model || c.Spec.Aliases.Contains(model)));
+        if (already is not null)
+        {
+            SelectedComponent = already;
+            AddMessage = $"«{already.Model}» ya está en tu PC; lo seleccioné a la derecha.";
+            NewModel = "";
+            return;
+        }
+        var replaced = spec.Kind is "case" or "cooler" or "motherboard" or "cpu" or "psu" ? Config.Components.FirstOrDefault(c => c.Kind == spec.Kind)?.Model : null;
         AddOrReplace(spec);
+        AddMessage = (found is not null ? $"Agregado «{spec.Model}» con su ficha del catálogo." : $"Agregado «{spec.Model}». No está en el catálogo: completa la ficha con «Leer ficha» o a mano.")
+                     + (replaced is not null ? $" Reemplaza a «{replaced}» (sólo hay uno de este tipo por PC)." : "");
         NewModel = "";
     }
 

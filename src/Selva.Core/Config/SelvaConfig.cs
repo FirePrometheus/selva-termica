@@ -78,6 +78,8 @@ public sealed class SelvaConfig
     public List<Profile> Profiles { get; set; } = new();
     public string? ActiveProfile { get; set; }
     public List<ComponentSpec> Components { get; set; } = new();
+    /// <summary>Set once the components the PC reports about itself were added on first run.</summary>
+    public bool InventoryMerged { get; set; }
 
     public FanConfig? Fan(string position) => Fans.FirstOrDefault(f => f.Position == position);
 

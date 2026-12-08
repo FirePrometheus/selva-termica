@@ -20,6 +20,9 @@ public sealed class LhmBackend : IHardwareBackend
     };
     readonly Dictionary<string, ISensor> _sensors = new();
     readonly Dictionary<string, ISensor> _controls = new();
+    // rpm id -> (hardware, control) : resolved on every read because LibreHardwareMonitor only lists
+    // a fan sensor once it has reported a non-zero speed, which may be after Open().
+    readonly Dictionary<string, (IHardware Hw, ISensor Control)> _rpmOf = new();
     readonly HashSet<string> _software = new();
     readonly Dictionary<UpdateClass, List<IHardware>> _byClass = new();
     readonly object _lock = new();
@@ -57,13 +60,15 @@ public sealed class LhmBackend : IHardwareBackend
                     if (s.SensorType == SensorType.Control && s.Control is not null)
                     {
                         _controls[id] = s;
-                        var rpm = hw.Sensors.FirstOrDefault(f => f.SensorType == SensorType.Fan && f.Index == s.Index)
-                               ?? hw.Sensors.FirstOrDefault(f => f.SensorType == SensorType.Fan && f.Name == s.Name);
-                        info.Channels.Add(new FanChannelInfo(id, s.Name, hw.Name, kind, rpm?.Identifier.ToString()));
+                        var rpmId = id + "/rpm";
+                        _rpmOf[rpmId] = (hw, s);
+                        info.Channels.Add(new FanChannelInfo(id, s.Name, hw.Name, kind, rpmId));
                     }
                 }
             }
         }
+        try { info.Detected = WindowsInventory.Read(_pc, info.Channels.Count(c => c.HardwareKind is HardwareKind.SuperIo or HardwareKind.Motherboard)); }
+        catch (Exception) { /* inventory is a convenience; sensors and fans work without it */ }
         if (PawnIoInstalled() is false)
             info.Notes.Add("PawnIO no está instalado: sin él no hay temperatura de CPU ni control de los cabezales de la placa. Instálalo desde https://pawnio.eu y reinicia el servicio.");
         if (!info.Channels.Any(c => c.HardwareKind is HardwareKind.SuperIo or HardwareKind.Motherboard))
@@ -138,7 +143,26 @@ public sealed class LhmBackend : IHardwareBackend
         }
     }
 
-    public float? Read(string sensorId) => _sensors.TryGetValue(sensorId, out var s) ? s.Value : null;
+    public float? Read(string sensorId)
+    {
+        if (_sensors.TryGetValue(sensorId, out var s)) return s.Value;
+        if (_rpmOf.TryGetValue(sensorId, out var ch)) return FanOf(ch.Hw, ch.Control)?.Value;
+        return null;
+    }
+
+    /// <summary>The tachometer that belongs to a control: same index, else same name, else the only fan of that device.</summary>
+    static ISensor? FanOf(IHardware hw, ISensor control)
+    {
+        ISensor? byName = null, only = null; int fans = 0;
+        foreach (var f in hw.Sensors)
+        {
+            if (f.SensorType != SensorType.Fan) continue;
+            if (f.Index == control.Index) return f;
+            if (f.Name == control.Name) byName = f;
+            only = f; fans++;
+        }
+        return byName ?? (fans == 1 && hw.Sensors.Count(x => x.SensorType == SensorType.Control) == 1 ? only : null);
+    }
 
     public bool SetDuty(string channelId, double duty)
     {

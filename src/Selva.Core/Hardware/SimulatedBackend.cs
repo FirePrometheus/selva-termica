@@ -67,7 +67,15 @@ public sealed class SimulatedBackend : IHardwareBackend
         {
             Backend = Name, Simulated = true, Sensors = s,
             Channels = _ch.Select(c => new FanChannelInfo(c.Id, c.Name, c.Hw == HardwareKind.Gpu ? "NVIDIA GeForce GTX 970" : "Nuvoton NCT6798D", c.Hw, c.Rpm)).ToList(),
-            Notes = { "Datos simulados: no se está leyendo hardware real." }
+            Notes = { "Datos simulados: no se está leyendo hardware real." },
+            Detected =
+            {
+                new DetectedPart { Kind = "cpu", Model = "AMD Ryzen 5 3600 6-Core Processor", Fields = { ["nucleos"] = "6 / 12", ["frecuencia"] = "3,6 GHz (base)", ["socket"] = "AM4" } },
+                new DetectedPart { Kind = "motherboard", Model = "ASUS TUF GAMING B550-PLUS", Fields = { ["fabricante"] = "ASUSTeK COMPUTER INC.", ["super_io"] = "Nuvoton NCT6798D", ["cabezales_fan"] = "5 controlables" } },
+                new DetectedPart { Kind = "gpu", Model = "NVIDIA GeForce GTX 970", Fields = { ["memoria"] = "4 GB", ["ventiladores"] = "1 canal de control" } },
+                new DetectedPart { Kind = "memory", Model = "Kingston KHX3200C16D4/8GX", Fields = { ["capacidad"] = "16 GB (2 × 8 GB)", ["tipo"] = "DDR4", ["velocidad"] = "3200 MT/s", ["modulos"] = "2" } },
+                new DetectedPart { Kind = "storage", Model = "Samsung SSD 970 EVO Plus 500GB", Fields = { ["capacidad"] = "500 GB", ["tipo"] = "SSD NVMe", ["interfaz"] = "NVMe" } },
+            }
         };
     }
 

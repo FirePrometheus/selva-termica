@@ -57,7 +57,15 @@ public sealed class SelvaEngine : IDisposable
         _sensorClass = _sensors.GroupBy(s => ClassOf(s.HardwareKind)).ToDictionary(g => g.Key, g => g.Select(s => s.Id).ToHashSet());
         lock (_cfgLock)
         {
-            if (ChannelMatcher.AutoAssign(_cfg, Machine.Channels) > 0) Persist?.Invoke(_cfg.Clone());
+            bool changed = ChannelMatcher.AutoAssign(_cfg, Machine.Channels, ReadChannelRpm(null)) > 0;
+            // First run: add what the PC reports about itself (CPU, board, GPU, RAM, disks).
+            if (!_cfg.InventoryMerged && Machine.Detected.Count > 0)
+            {
+                Specs.InventoryMerger.Merge(_cfg.Components, Machine.Detected, Specs.SpecCatalog.Builtin);
+                _cfg.InventoryMerged = true;
+                changed = true;
+            }
+            if (changed) Persist?.Invoke(_cfg.Clone());
         }
         var now = DateTime.UtcNow;
         foreach (var c in Enum.GetValues<UpdateClass>()) _nextDue[c] = now;
@@ -66,6 +74,13 @@ public sealed class SelvaEngine : IDisposable
         _watchdog = new Thread(Watchdog) { IsBackground = true, Name = "selva-watchdog" };
         _loop.Start(); _watchdog.Start();
     }
+
+    /// <summary>Tachometer of every header, assigned or not, so the app can show which ones are spinning.</summary>
+    Dictionary<string, double?> ReadChannelRpm(Dictionary<string, float?>? values) =>
+        Machine.Channels.ToDictionary(c => c.Id, c =>
+            c.RpmSensorId is null ? null
+            : values is not null && values.TryGetValue(c.RpmSensorId, out var v) ? (double?)v
+            : (double?)_hw.Read(c.RpmSensorId));
 
     public static UpdateClass ClassOf(HardwareKind k) => k switch
     {
@@ -125,7 +140,7 @@ public sealed class SelvaEngine : IDisposable
         _hw.Update(due);
         var values = new Dictionary<string, float?>(_sensors.Count);
         foreach (var s in _sensors) values[s.Id] = _hw.Read(s.Id);
-        var rpm = Machine.Channels.ToDictionary(c => c.Id, c => c.RpmSensorId is null ? null : (double?)values.GetValueOrDefault(c.RpmSensorId));
+        var rpm = ReadChannelRpm(values);
 
         var dt = Math.Clamp((now - _lastStep).TotalSeconds, 0.05, 5);
         _lastStep = now;
@@ -156,7 +171,7 @@ public sealed class SelvaEngine : IDisposable
         var snap = new Snapshot
         {
             Seq = ++_seq, Time = DateTimeOffset.Now, Fans = outp.Fans, Alerts = outp.Alerts,
-            SafeMode = _safe, Simulated = _hw.IsSimulated, Backend = _hw.Name,
+            SafeMode = _safe, Simulated = _hw.IsSimulated, Backend = _hw.Name, ChannelRpm = rpm,
         };
         foreach (var s in _sensors)
         {

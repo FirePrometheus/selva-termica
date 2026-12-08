@@ -43,34 +43,42 @@ Viene configurado para este equipo:
 
 ## Instalación
 
-1. Instala **PawnIO** desde <https://pawnio.eu>. Sin él no hay temperatura de CPU ni control de los cabezales de la placa; la GPU y los discos sí funcionan.
-2. Descomprime `SelvaTermica-win-x64.zip`.
-3. En PowerShell como administrador, desde esa carpeta:
-   ```powershell
-   powershell -ExecutionPolicy Bypass -File .\install.ps1
-   ```
-   Agrega `-StartWithWindows` si quieres que la app se abra al iniciar sesión.
-4. Abre **Selva Térmica** desde el menú Inicio.
+1. Instala **PawnIO** desde <https://pawnio.eu>. Sin él no hay temperatura de CPU ni control de los cabezales de la placa; la GPU y los discos sí funcionan. Si falta, el instalador te ofrece abrir su página.
+2. Descarga `SelvaTermica-Setup-<versión>.exe` (en GitHub: **Actions** → la última compilación → *Artifacts* → **SelvaTermica-Setup**) y ábrelo. Windows pide permiso de administrador una vez; no hace falta PowerShell.
+3. El instalador copia todo a `C:\Program Files\SelvaTermica`, registra y arranca el servicio, y crea el acceso en el menú Inicio. Opcional: abrir la app al iniciar sesión y acceso en el escritorio.
 
-Para desinstalar: `C:\Program Files\SelvaTermica\uninstall.ps1`, como administrador.
+Para desinstalar: **Configuración → Aplicaciones → Selva Térmica → Desinstalar**. Al detenerse, el servicio devuelve los ventiladores a la BIOS. Tu configuración queda en `C:\ProgramData\SelvaTermica`.
+
+También existe el paquete `.zip` con `install.ps1`, para instalar desde PowerShell como administrador.
+
+**No necesitas la aplicación LibreHardwareMonitor.** Selva Térmica trae su biblioteca dentro del servicio. Si la tienes abierta, ciérrala: dos programas que controlan los mismos ventiladores se pisan. Puedes desinstalarla; PawnIO sí debe quedar instalado.
 
 Si la app no encuentra el servicio, entra en **modo demostración**: un modelo térmico simulado de este mismo PC, para probar curvas y temas sin tocar nada.
 
 ## Primer uso: asignar cada ventilador a su cabezal
 
-Al arrancar, el servicio intenta deducir qué cabezal mueve cada ventilador por los nombres que reporta la placa (`CPU Fan`, `CPU Optional`, `Chassis Fan #n`). Muchas placas solo reportan nombres genéricos (`Fan Control #3`). En ese caso:
+Al arrancar, el servicio deduce qué cabezal mueve cada ventilador por los nombres que reporta la placa (`CPU Fan`, `CPU Optional`, `AIO Pump`, `Chassis Fan #n`) y prefiere los cabezales que están girando. En **Ventiladores → Cabezales de la placa** ves cada cabezal con sus rpm y a qué ventilador está asignado:
 
-1. En **Ventiladores**, elige el ventilador, por ejemplo *Trasero*.
-2. Elige un canal en **Canal (cabezal)** y pulsa **Identificar**: ese canal gira al 100 % durante 6 s y los demás bajan al 20 % (la bomba se queda al 100 %).
-3. Si el que sonó fue el trasero, ya está asignado. Si no, prueba otro canal.
+- **«→ Trasero · sin giro»**: ese cabezal está en 0 rpm; casi siempre está vacío y el ventilador está en otro.
+- **«libre · girando»**: ahí hay un ventilador que no está asignado a nada.
 
-**Corsair H55:** la bomba suele ir al conector `CPU_FAN` y el ventilador del radiador a `CPU_OPT` u otro cabezal. Comprueba en el manual de tu SKU dónde la conectaste. El servicio nunca baja la bomba del mínimo de seguridad, 100 % por defecto.
+**Reasignar según giro** mueve los ventiladores de cabezales en 0 rpm a los que giran. Entre ventiladores parecidos el orden es una suposición, así que confirma cada uno:
+
+1. Elige el ventilador, por ejemplo *Trasero*, y su **Canal (cabezal)**.
+2. Pulsa **Identificar**: ese canal gira al 100 % durante 6 s y los demás bajan al 20 % (la bomba se queda al 100 %).
+3. Si sonó el trasero, quedó bien. Si no, prueba otro canal.
+
+Si un ventilador sigue en 0 rpm y no hay cabezales libres girando, probablemente está conectado a un hub, a la fuente (Molex/SATA) o al controlador RGB de la caja: ahí la placa no puede leerlo ni controlarlo.
+
+**Corsair H55:** la bomba suele ir al conector `CPU_FAN` (o `AIO_PUMP`) y el ventilador del radiador a `CPU_OPT` u otro cabezal. El servicio nunca baja la bomba del mínimo de seguridad, 100 % por defecto. El radiador del H55 mide 120 mm.
 
 ## Componentes y fichas técnicas
 
 En **Componentes**, cada pieza tiene una ficha cuyos campos indican de dónde salió cada dato:
 
-- **Catálogo:** incluye la H200 TG RGB y el H55. Puedes agregar fichas propias en `%AppData%\SelvaTermica\catalog\*.json`.
+- **Detectado en este PC:** en el primer arranque, el servicio lee de Windows (WMI/SMBIOS) y de los sensores el procesador, la placa base y su BIOS, la tarjeta de video con su memoria y driver, la RAM (módulos, tipo, velocidad) y los discos. Los agrega a tu lista y guarda el inventario en `C:\Program Files\SelvaTermica\datos\equipo.json`. Para repetirlo: **Detectar componentes de este PC**. La caja, el AIO y los ventiladores no tienen conexión de datos con el PC, así que esos se agregan a mano o desde el catálogo.
+
+- **Catálogo:** incluye la H200 TG RGB, el H55 y la GeForce GTX 970 (especificación de referencia de NVIDIA). Puedes agregar fichas propias en `%AppData%\SelvaTermica\catalog\*.json`.
 - **Leer ficha:** pega el enlace de la página del fabricante o de una tienda. Se leen las tablas de especificaciones, la lista de definiciones y el JSON-LD de la página.
   - El fabricante pesa más que una tienda.
   - Si dos fuentes igual de confiables no coinciden, el campo queda como **conflicto** y eliges tú.
@@ -92,7 +100,8 @@ dotnet test tests/Selva.Tests                                    # pruebas del n
 dotnet run --project src/Selva.App -- --demo                     # app con datos simulados
 dotnet run --project src/Selva.Service -- --simulate             # servicio simulado (en Linux siempre lo es)
 dotnet run --project tools/Selva.Snap -- screenshots             # captura cada pestaña sin pantalla
-./scripts/publish.sh                                             # paquete Windows x64 autocontenido
+./scripts/publish.sh                                             # paquete Windows x64 autocontenido (.zip)
+pwsh scripts/publish.ps1                                         # en Windows: .zip e instalador .exe (requiere Inno Setup 6)
 ```
 
 | Proyecto | Contenido |
@@ -103,6 +112,7 @@ dotnet run --project tools/Selva.Snap -- screenshots             # captura cada 
 | `src/Selva.App` | Interfaz Avalonia: PC virtual, editor de curvas, fichas, ajustes. |
 | `tests/Selva.Tests` | xUnit. |
 | `tools/Selva.Snap` | Capturas headless para revisar la interfaz. |
+| `installer` | Script de Inno Setup del instalador `.exe`. |
 
 ## Límites conocidos
 

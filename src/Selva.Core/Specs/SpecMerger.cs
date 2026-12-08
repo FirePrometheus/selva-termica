@@ -4,7 +4,7 @@ namespace Selva.Core.Specs;
 
 public static class SpecPriority
 {
-    public const int Other = 1, Catalog = 2, Manufacturer = 3, Manual = 100;
+    public const int Other = 1, Catalog = 2, Manufacturer = 3, Detected = 4, Manual = 100;
 }
 
 /// <summary>

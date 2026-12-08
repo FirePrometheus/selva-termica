@@ -229,5 +229,61 @@
     "alternatives": []
    }
   ]
+ },
+ {
+  "kind": "gpu",
+  "model": "NVIDIA GeForce GTX 970",
+  "aliases": [
+   "GeForce GTX 970",
+   "GTX 970"
+  ],
+  "productUrl": "https://www.nvidia.com/en-us/geforce/graphics-cards/geforce-gtx-970/specifications/",
+  "fields": [
+   {
+    "key": "chip",
+    "label": "chip",
+    "value": "GM204 (Maxwell), 1664 núcleos CUDA",
+    "source": "NVIDIA (especificación de referencia)",
+    "sourceUrl": "https://www.nvidia.com/en-us/geforce/graphics-cards/geforce-gtx-970/specifications/",
+    "priority": 3,
+    "alternatives": []
+   },
+   {
+    "key": "memoria",
+    "label": "memoria",
+    "value": "4 GB GDDR5, 256 bits",
+    "source": "NVIDIA (especificación de referencia)",
+    "sourceUrl": "https://www.nvidia.com/en-us/geforce/graphics-cards/geforce-gtx-970/specifications/",
+    "priority": 3,
+    "alternatives": []
+   },
+   {
+    "key": "largo",
+    "label": "largo",
+    "value": "267 mm en el diseño de referencia; los modelos de cada fabricante varían",
+    "source": "NVIDIA (especificación de referencia)",
+    "sourceUrl": "https://www.nvidia.com/en-us/geforce/graphics-cards/geforce-gtx-970/specifications/",
+    "priority": 3,
+    "alternatives": []
+   },
+   {
+    "key": "tdp",
+    "label": "tdp",
+    "value": "145 W",
+    "source": "NVIDIA (especificación de referencia)",
+    "sourceUrl": "https://www.nvidia.com/en-us/geforce/graphics-cards/geforce-gtx-970/specifications/",
+    "priority": 3,
+    "alternatives": []
+   },
+   {
+    "key": "temp_max",
+    "label": "temp_max",
+    "value": "98 °C",
+    "source": "NVIDIA (especificación de referencia)",
+    "sourceUrl": "https://www.nvidia.com/en-us/geforce/graphics-cards/geforce-gtx-970/specifications/",
+    "priority": 3,
+    "alternatives": []
+   }
+  ]
  }
 ]
