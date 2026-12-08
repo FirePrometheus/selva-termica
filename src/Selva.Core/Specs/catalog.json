@@ -1,0 +1,233 @@
+[
+ {
+  "kind": "case",
+  "model": "Thermaltake H200 TG RGB",
+  "aliases": [
+   "Thermaltake H200 TG",
+   "Thermaltake H200 RGB",
+   "CA-1M3-00M1WN",
+   "CA-1M3-00M6WN"
+  ],
+  "productUrl": "https://latam.thermaltake.com/h200-tg-rgb.html",
+  "fields": [
+   {
+    "key": "formato",
+    "label": "formato",
+    "value": "Media torre (ATX)",
+    "source": "Newegg",
+    "sourceUrl": "https://www.newegg.com/thermaltake-atx-mid-tower-h200-tg-rgb-spcc-tempered-glass-computer-case-black-ca-1m3-00m1wn-03/p/N82E16811133418",
+    "priority": 1,
+    "alternatives": []
+   },
+   {
+    "key": "dimensiones",
+    "label": "dimensiones",
+    "value": "416 × 210 × 454 mm (alto × ancho × fondo)",
+    "source": "Thermaltake (ficha oficial)",
+    "sourceUrl": "https://latam.thermaltake.com/h200-tg-rgb.html",
+    "priority": 3,
+    "alternatives": []
+   },
+   {
+    "key": "material",
+    "label": "material",
+    "value": "SPCC + vidrio templado",
+    "source": "Newegg",
+    "sourceUrl": "https://www.newegg.com/thermaltake-atx-mid-tower-h200-tg-rgb-spcc-tempered-glass-computer-case-black-ca-1m3-00m1wn-03/p/N82E16811133418",
+    "priority": 1,
+    "alternatives": []
+   },
+   {
+    "key": "fans_frente",
+    "label": "fans_frente",
+    "value": "3 × 120 mm o 2 × 140 mm",
+    "source": "Thermaltake (ficha oficial)",
+    "sourceUrl": "https://latam.thermaltake.com/h200-tg-rgb.html",
+    "priority": 3,
+    "alternatives": []
+   },
+   {
+    "key": "fans_arriba",
+    "label": "fans_arriba",
+    "value": "2 × 120 mm o 2 × 140 mm",
+    "source": "Thermaltake (ficha oficial)",
+    "sourceUrl": "https://latam.thermaltake.com/h200-tg-rgb.html",
+    "priority": 3,
+    "alternatives": []
+   },
+   {
+    "key": "fans_atras",
+    "label": "fans_atras",
+    "value": "1 × 120 mm o 1 × 140 mm",
+    "source": "Thermaltake (ficha oficial)",
+    "sourceUrl": "https://latam.thermaltake.com/h200-tg-rgb.html",
+    "priority": 3,
+    "alternatives": []
+   },
+   {
+    "key": "fans_incluidos",
+    "label": "fans_incluidos",
+    "value": "1 × 120 mm trasero",
+    "source": "Thermaltake (ficha oficial)",
+    "sourceUrl": "https://latam.thermaltake.com/h200-tg-rgb.html",
+    "priority": 3,
+    "alternatives": []
+   },
+   {
+    "key": "radiador_frente",
+    "label": "radiador_frente",
+    "value": "240 o 280 mm",
+    "source": "Thermaltake (ficha oficial)",
+    "sourceUrl": "https://latam.thermaltake.com/h200-tg-rgb.html",
+    "priority": 3,
+    "alternatives": []
+   },
+   {
+    "key": "radiador_arriba",
+    "label": "radiador_arriba",
+    "priority": 0,
+    "alternatives": [
+     {
+      "value": "240 mm",
+      "source": "Thermaltake (ficha oficial)",
+      "sourceUrl": "https://latam.thermaltake.com/h200-tg-rgb.html"
+     },
+     {
+      "value": "120 mm",
+      "source": "Minorista",
+      "sourceUrl": "https://www.overclockers.co.uk/thermaltake-h200-rgb-mid-tower-black-tempered-glass-ca-19w-tt.html"
+     }
+    ]
+   },
+   {
+    "key": "altura_disipador_max",
+    "label": "altura_disipador_max",
+    "value": "180 mm",
+    "source": "Thermaltake Australia",
+    "sourceUrl": "https://www.thermaltake.com.au/h200-tg-rgb-1.html",
+    "priority": 3,
+    "alternatives": []
+   },
+   {
+    "key": "largo_gpu_max",
+    "label": "largo_gpu_max",
+    "value": "320 mm",
+    "source": "Thermaltake Australia",
+    "sourceUrl": "https://www.thermaltake.com.au/h200-tg-rgb-1.html",
+    "priority": 3,
+    "alternatives": []
+   },
+   {
+    "key": "largo_fuente_max",
+    "label": "largo_fuente_max",
+    "value": "220 mm",
+    "source": "Distribuidor (channelonline)",
+    "sourceUrl": "https://usm.channelonline.com/pmimicro/storesite/Products/overview/M021759152",
+    "priority": 1,
+    "alternatives": []
+   }
+  ]
+ },
+ {
+  "kind": "cooler",
+  "model": "Corsair Hydro Series H55",
+  "aliases": [
+   "Corsair H55",
+   "CW-9060010-WW",
+   "Hydro H55"
+  ],
+  "productUrl": "https://www.businessdirect.bt.com/content/uni2/documentation/8cxg/h55_sku_sheet_pdf.pdf",
+  "fields": [
+   {
+    "key": "tipo",
+    "label": "tipo",
+    "value": "Refrigeración líquida AIO, radiador de 120 mm",
+    "source": "Ficha SKU de Corsair (vía BT Business)",
+    "sourceUrl": "https://www.businessdirect.bt.com/content/uni2/documentation/8cxg/h55_sku_sheet_pdf.pdf",
+    "priority": 3,
+    "alternatives": []
+   },
+   {
+    "key": "radiador_dimensiones",
+    "label": "radiador_dimensiones",
+    "value": "120 × 152 × 27 mm",
+    "source": "Ficha SKU de Corsair (vía BT Business)",
+    "sourceUrl": "https://www.businessdirect.bt.com/content/uni2/documentation/8cxg/h55_sku_sheet_pdf.pdf",
+    "priority": 3,
+    "alternatives": []
+   },
+   {
+    "key": "ventiladores",
+    "label": "ventiladores",
+    "value": "1 × 120 mm (25 mm de grosor)",
+    "source": "Ficha SKU de Corsair (vía BT Business)",
+    "sourceUrl": "https://www.businessdirect.bt.com/content/uni2/documentation/8cxg/h55_sku_sheet_pdf.pdf",
+    "priority": 3,
+    "alternatives": []
+   },
+   {
+    "key": "velocidad_fan",
+    "label": "velocidad_fan",
+    "value": "1700 rpm ±10 %",
+    "source": "Ficha SKU de Corsair (vía BT Business)",
+    "sourceUrl": "https://www.businessdirect.bt.com/content/uni2/documentation/8cxg/h55_sku_sheet_pdf.pdf",
+    "priority": 3,
+    "alternatives": []
+   },
+   {
+    "key": "flujo_aire",
+    "label": "flujo_aire",
+    "value": "57 CFM",
+    "source": "Ficha SKU de Corsair (vía BT Business)",
+    "sourceUrl": "https://www.businessdirect.bt.com/content/uni2/documentation/8cxg/h55_sku_sheet_pdf.pdf",
+    "priority": 3,
+    "alternatives": []
+   },
+   {
+    "key": "presion_estatica",
+    "label": "presion_estatica",
+    "value": "1,9 mmH2O",
+    "source": "Ficha SKU de Corsair (vía BT Business)",
+    "sourceUrl": "https://www.businessdirect.bt.com/content/uni2/documentation/8cxg/h55_sku_sheet_pdf.pdf",
+    "priority": 3,
+    "alternatives": []
+   },
+   {
+    "key": "ruido",
+    "label": "ruido",
+    "value": "30,32 dBA",
+    "source": "Ficha SKU de Corsair (vía BT Business)",
+    "sourceUrl": "https://www.businessdirect.bt.com/content/uni2/documentation/8cxg/h55_sku_sheet_pdf.pdf",
+    "priority": 3,
+    "alternatives": []
+   },
+   {
+    "key": "conector_fan",
+    "label": "conector_fan",
+    "value": "3 pines",
+    "source": "Ficha SKU de Corsair (vía BT Business)",
+    "sourceUrl": "https://www.businessdirect.bt.com/content/uni2/documentation/8cxg/h55_sku_sheet_pdf.pdf",
+    "priority": 3,
+    "alternatives": []
+   },
+   {
+    "key": "sockets",
+    "label": "sockets",
+    "value": "Intel LGA 115x, 1366, 2011; AMD AM2, AM3, FM1",
+    "source": "Ficha SKU de Corsair (vía BT Business)",
+    "sourceUrl": "https://www.businessdirect.bt.com/content/uni2/documentation/8cxg/h55_sku_sheet_pdf.pdf",
+    "priority": 3,
+    "alternatives": []
+   },
+   {
+    "key": "nota",
+    "label": "nota",
+    "value": "No confundir con el H55 RGB (radiador 157 × 120 × 27 mm, ventilador 400–1500 rpm).",
+    "source": "Corsair Explorer",
+    "sourceUrl": "https://www.corsair.com/us/cf/explorer/diy-builder/cpu-coolers/corsair-h55-h100-and-h150-rgb-aio-coolers-everything-you-need-to-know/",
+    "priority": 3,
+    "alternatives": []
+   }
+  ]
+ }
+]
