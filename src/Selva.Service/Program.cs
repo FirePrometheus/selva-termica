@@ -49,6 +49,8 @@ public sealed class SelvaWorker(ServiceOptions opt, ILogger<SelvaWorker> log, IH
                 catch (Exception ex) { log.LogWarning(ex, "No se pudo guardar la configuración"); }
             }
         };
+        // The inventory (WMI) is read in the background after start: save it when it arrives.
+        _engine.MachineChanged += SaveInventory;
         _engine.Start();
         foreach (var n in _engine.Machine.Notes) log.LogWarning("{Note}", n);
         SaveInventory(_engine.Machine);

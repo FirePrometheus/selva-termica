@@ -28,17 +28,64 @@ public sealed class PcDiagram : Control
 
     public PcDiagram()
     {
-        _timer = new DispatcherTimer(TimeSpan.FromMilliseconds(50), DispatcherPriority.Render, (_, _) => Tick());
+        // ~15 fps is enough for spinning blades; every tick wakes the CPU, so fewer is kinder to it.
+        _timer = new DispatcherTimer(TimeSpan.FromMilliseconds(66), DispatcherPriority.Render, (_, _) => Tick());
         Palette.Changed += InvalidateVisual;
     }
 
-    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e) { base.OnAttachedToVisualTree(e); _timer.Start(); }
-    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e) { base.OnDetachedFromVisualTree(e); _timer.Stop(); }
+    Window? _window;
+
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+        _window = TopLevel.GetTopLevel(this) as Window;
+        if (_window is not null)
+        {
+            _window.Activated += WindowChanged;
+            _window.Deactivated += WindowChanged;
+            _window.PropertyChanged += WindowStateChanged;
+        }
+        UpdateTimer();
+    }
+
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnDetachedFromVisualTree(e);
+        if (_window is not null)
+        {
+            _window.Activated -= WindowChanged;
+            _window.Deactivated -= WindowChanged;
+            _window.PropertyChanged -= WindowStateChanged;
+            _window = null;
+        }
+        _timer.Stop();
+    }
+
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+        if (change.Property == ModelProperty || change.Property == IsVisibleProperty) UpdateTimer();
+    }
+
+    void WindowChanged(object? sender, EventArgs e) => UpdateTimer();
+    void WindowStateChanged(object? sender, AvaloniaPropertyChangedEventArgs e) { if (e.Property == Window.WindowStateProperty) UpdateTimer(); }
+
+    /// <summary>
+    /// The fans spin only while someone can be watching: animations on, window in front and not
+    /// minimised. Otherwise the timer stops altogether, so the app does not keep the CPU out of its
+    /// deep idle states (and boosting) while it sits in the background.
+    /// </summary>
+    void UpdateTimer()
+    {
+        bool run = Model is { Animate: true } && IsEffectivelyVisible && _window is { IsActive: true } w && w.WindowState != WindowState.Minimized;
+        if (run == _timer.IsEnabled) return;
+        if (run) { _last = DateTime.UtcNow; _timer.Start(); } else _timer.Stop();
+    }
 
     void Tick()
     {
-        var now = DateTime.UtcNow; var dt = (now - _last).TotalSeconds; _last = now;
-        if (Model is not { Animate: true } m || !IsEffectivelyVisible) return;
+        var now = DateTime.UtcNow; var dt = Math.Min((now - _last).TotalSeconds, 0.2); _last = now;
+        if (Model is not { Animate: true } m || !IsEffectivelyVisible) { UpdateTimer(); return; }
         foreach (var f in m.Fans)
         {
             var rpm = f.Rpm ?? f.Duty * 15;

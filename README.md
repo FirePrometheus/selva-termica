@@ -114,6 +114,7 @@ Las posiciones de ventilador de la caja (3 al frente, 2 arriba y 1 atrás en la 
 - **Perfiles:** Silencio, Equilibrado y Rendimiento aplican una curva a cada ventilador, salvo la bomba y la GPU.
 - **Suavizado:** cada ventilador promedia su temperatura de referencia (6 s por defecto). Los Ryzen saltan 10 °C en un segundo con carga liviana; sin suavizado, los ventiladores suben y bajan con cada salto.
 - **Temperatura crítica:** tiene que mantenerse 3 s antes de llevar todo al 100 %. Para un Ryzen 3000 conviene dejarla en 90–95 °C: su límite (TjMax) es 95 °C y él mismo baja la frecuencia al llegar.
+- **Animación del PC virtual:** solo corre con la ventana al frente; minimizada o detrás de otra se detiene del todo. Redibujar sin parar impide que los núcleos entren en reposo profundo. Cerrar la ventana no detiene el control: lo hace el servicio.
 - **Configuración completa:** `C:\ProgramData\SelvaTermica\config.json`, con curvas, fuentes, mínimos, histéresis, rampas, límites de seguridad e intervalos.
 
 ## Desarrollo
