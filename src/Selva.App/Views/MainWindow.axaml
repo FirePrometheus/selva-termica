@@ -1,0 +1,392 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:Selva.App.ViewModels"
+        xmlns:c="using:Selva.App.Controls"
+        x:Class="Selva.App.Views.MainWindow"
+        x:DataType="vm:MainViewModel"
+        Title="Selva Térmica"
+        Icon="avares://SelvaTermica/Assets/selva.ico"
+        Width="1320" Height="860" MinWidth="980" MinHeight="640"
+        WindowStartupLocation="CenterScreen">
+
+  <DockPanel>
+    <!-- Header band -->
+    <Border DockPanel.Dock="Top" Classes="headerbar">
+      <Grid ColumnDefinitions="Auto,*,Auto,Auto">
+        <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+          <Image Source="avares://SelvaTermica/Assets/selva.png" Width="30" Height="30"/>
+          <StackPanel>
+            <TextBlock Classes="h1" Text="Selva Térmica"/>
+            <TextBlock Classes="dim" Text="{Binding BuildSummary}" Foreground="#D9E6CF"/>
+          </StackPanel>
+        </StackPanel>
+        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center" Margin="0,0,14,0">
+          <Ellipse Width="9" Height="9" Fill="{DynamicResource Helecho}" IsVisible="{Binding IsConnected}"/>
+          <StackPanel>
+            <TextBlock Text="{Binding Connection}" FontWeight="SemiBold" HorizontalAlignment="Right"/>
+            <TextBlock Classes="dim" Text="{Binding Usage}" HorizontalAlignment="Right"/>
+          </StackPanel>
+        </StackPanel>
+        <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="8">
+          <ToggleButton Classes="hot" Content="Simular carga" IsChecked="{Binding SimulatedLoad}" IsVisible="{Binding IsDemo}"/>
+          <ToggleButton Classes="hot" Content="Modo seguro: 100 %" IsChecked="{Binding SafeMode}"
+                        ToolTip.Tip="Todos los ventiladores al máximo hasta desactivarlo."/>
+        </StackPanel>
+      </Grid>
+    </Border>
+
+    <!-- Alerts and messages -->
+    <Border DockPanel.Dock="Top" Classes="alert" IsVisible="{Binding HasAlerts}">
+      <TextBlock Text="{Binding AlertText}" TextWrapping="Wrap" Foreground="#FFD2C4"/>
+    </Border>
+    <Border DockPanel.Dock="Bottom" Background="{DynamicResource Coigue}" Padding="14,8" IsVisible="{Binding ToastText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+      <TextBlock Text="{Binding ToastText}" TextWrapping="Wrap"/>
+    </Border>
+
+    <TabControl>
+      <!-- ============ PANEL ============ -->
+      <TabItem Header="Panel">
+        <Grid ColumnDefinitions="1.1*,1*" Margin="18,12,18,18">
+          <Border Classes="card" Margin="0,0,12,0">
+            <DockPanel>
+              <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="0,0,0,6">
+                <TextBlock Classes="h2" Text="PC virtual"/>
+                <TextBlock Grid.Column="1" Classes="dim" Text="construido desde la ficha de tu caja y tus ventiladores" VerticalAlignment="Center"/>
+              </Grid>
+              <c:PcDiagram Model="{Binding Diagram}"/>
+            </DockPanel>
+          </Border>
+          <ScrollViewer Grid.Column="1">
+            <StackPanel Spacing="12">
+              <Border Classes="card">
+                <StackPanel Spacing="8">
+                  <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Classes="h2" Text="Temperaturas"/>
+                    <CheckBox Grid.Column="1" Content="Todos los sensores" IsChecked="{Binding ShowAllSensors}"/>
+                  </Grid>
+                  <ItemsControl ItemsSource="{Binding Temps}">
+                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="vm:SensorTileViewModel">
+                        <Border Classes="tile" Width="168" BorderBrush="{Binding Accent}">
+                          <StackPanel>
+                            <TextBlock Classes="dim" Text="{Binding Title}" TextTrimming="CharacterEllipsis"/>
+                            <TextBlock Classes="big" Text="{Binding ValueText}"/>
+                            <Grid ColumnDefinitions="Auto,*">
+                              <TextBlock Classes="dim" Text="{Binding MaxText}" FontSize="12"/>
+                              <c:Sparkline Grid.Column="1" Height="18" Margin="8,0,0,0" Values="{Binding History}" Stroke="{Binding Accent}"/>
+                            </Grid>
+                          </StackPanel>
+                        </Border>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                  <ItemsControl ItemsSource="{Binding Others}">
+                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="vm:SensorTileViewModel">
+                        <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,0,16,0">
+                          <TextBlock Classes="dim" Text="{Binding Title}"/>
+                          <TextBlock Classes="num" Text="{Binding ValueText}"/>
+                        </StackPanel>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </StackPanel>
+              </Border>
+              <Border Classes="card">
+                <StackPanel Spacing="4">
+                  <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Classes="h2" Text="Ventiladores"/>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+                      <TextBlock Classes="label" Text="Perfil"/>
+                      <ComboBox ItemsSource="{Binding ProfileNames}" SelectedItem="{Binding ActiveProfile}" MinWidth="150"/>
+                    </StackPanel>
+                  </Grid>
+                  <ItemsControl ItemsSource="{Binding Fans}">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="vm:FanViewModel">
+                        <Border BorderBrush="{DynamicResource Linea}" BorderThickness="0,1,0,0" Padding="0,7">
+                          <Grid ColumnDefinitions="150,*,80,140,48,Auto">
+                            <StackPanel>
+                              <TextBlock Text="{Binding Name}" FontWeight="SemiBold"/>
+                              <TextBlock Classes="dim" FontSize="12" Text="{Binding ModeLabel}"/>
+                            </StackPanel>
+                            <TextBlock Grid.Column="1" Classes="dim" Text="{Binding ChannelLabel}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="8,0"/>
+                            <TextBlock Grid.Column="2" Classes="num" Text="{Binding RpmText}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                            <ProgressBar Grid.Column="3" Classes="duty" Value="{Binding Duty}" Maximum="100" Margin="12,0" VerticalAlignment="Center"/>
+                            <TextBlock Grid.Column="4" Classes="num" Text="{Binding DutyText}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                            <Border Grid.Column="5" Classes="chip" Margin="10,0,0,0" Background="{Binding StatusBrush}" IsVisible="{Binding StatusText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                              <TextBlock Text="{Binding StatusText}"/>
+                            </Border>
+                          </Grid>
+                        </Border>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </StackPanel>
+              </Border>
+            </StackPanel>
+          </ScrollViewer>
+        </Grid>
+      </TabItem>
+
+      <!-- ============ VENTILADORES ============ -->
+      <TabItem Header="Ventiladores">
+        <Grid ColumnDefinitions="300,*" Margin="18,12,18,18">
+          <Border Classes="card" Margin="0,0,12,0">
+            <DockPanel>
+              <TextBlock DockPanel.Dock="Top" Classes="h2" Text="Tus ventiladores" Margin="0,0,0,8"/>
+              <TextBlock DockPanel.Dock="Bottom" Classes="dim" TextWrapping="Wrap" Margin="0,8,0,0"
+                         Text="Si no sabes qué cabezal mueve cada ventilador, elige un canal y pulsa «Identificar»: sólo ese girará al máximo durante 6 s."/>
+              <ListBox ItemsSource="{Binding Fans}" SelectedItem="{Binding SelectedFan}">
+                <ListBox.ItemTemplate>
+                  <DataTemplate x:DataType="vm:FanViewModel">
+                    <Grid ColumnDefinitions="*,Auto">
+                      <StackPanel>
+                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold"/>
+                        <TextBlock Classes="dim" FontSize="12" Text="{Binding RoleLabel}"/>
+                      </StackPanel>
+                      <StackPanel Grid.Column="1" HorizontalAlignment="Right">
+                        <TextBlock Classes="num" Text="{Binding RpmText}" HorizontalAlignment="Right"/>
+                        <TextBlock Classes="dim" FontSize="12" Text="{Binding DutyText}" HorizontalAlignment="Right"/>
+                      </StackPanel>
+                    </Grid>
+                  </DataTemplate>
+                </ListBox.ItemTemplate>
+              </ListBox>
+            </DockPanel>
+          </Border>
+          <ScrollViewer Grid.Column="1">
+            <Border Classes="card" DataContext="{Binding SelectedFan}" x:DataType="vm:FanViewModel">
+              <StackPanel Spacing="12">
+                <Grid ColumnDefinitions="*,Auto">
+                  <TextBox Text="{Binding Name}" FontFamily="{DynamicResource Display}" FontSize="20" FontWeight="SemiBold" MaxWidth="360" HorizontalAlignment="Left" MinWidth="240"/>
+                  <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+                    <TextBlock Classes="big" Text="{Binding RpmText}" VerticalAlignment="Center"/>
+                    <TextBlock Classes="dim" Text="{Binding DutyText}" VerticalAlignment="Center"/>
+                  </StackPanel>
+                </Grid>
+                <Grid ColumnDefinitions="Auto,*,Auto,*" RowDefinitions="Auto,Auto" ColumnSpacing="10" RowSpacing="10">
+                  <TextBlock Classes="label" Text="Posición / rol"/>
+                  <ComboBox Grid.Column="1" ItemsSource="{Binding $parent[Window].((vm:MainViewModel)DataContext).Roles}" SelectedItem="{Binding Role}" HorizontalAlignment="Stretch"/>
+                  <TextBlock Grid.Column="2" Classes="label" Text="Canal (cabezal)"/>
+                  <Grid Grid.Column="3" ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                    <ComboBox ItemsSource="{Binding $parent[Window].((vm:MainViewModel)DataContext).ChannelOptions}" SelectedItem="{Binding Channel}" HorizontalAlignment="Stretch"/>
+                    <Button Grid.Column="1" Content="Identificar" Command="{Binding IdentifyCommand}"/>
+                  </Grid>
+                  <TextBlock Grid.Row="1" Classes="label" Text="Sigue a"/>
+                  <ComboBox Grid.Row="1" Grid.Column="1" ItemsSource="{Binding $parent[Window].((vm:MainViewModel)DataContext).SourceOptions}" SelectedItem="{Binding Source1}" HorizontalAlignment="Stretch"/>
+                  <TextBlock Grid.Row="1" Grid.Column="2" Classes="label" Text="y el más caliente con"/>
+                  <ComboBox Grid.Row="1" Grid.Column="3" ItemsSource="{Binding $parent[Window].((vm:MainViewModel)DataContext).SourceOptionsWithNone}" SelectedItem="{Binding Source2}" HorizontalAlignment="Stretch"/>
+                </Grid>
+
+                <StackPanel Orientation="Horizontal" Spacing="16" IsVisible="{Binding IsEditableCurve}">
+                  <RadioButton GroupName="mode" Content="Curva" IsChecked="{Binding IsCurve}"/>
+                  <RadioButton GroupName="mode" Content="Velocidad fija" IsChecked="{Binding IsFixed}"/>
+                  <RadioButton GroupName="mode" Content="Dejar a la BIOS / driver" IsChecked="{Binding IsAuto}"/>
+                </StackPanel>
+                <Border Classes="alert" IsVisible="{Binding IsPump}">
+                  <TextBlock TextWrapping="Wrap" Text="La bomba del AIO va siempre al 100 %: bajar su velocidad no reduce ruido de forma útil y arriesga la refrigeración de la CPU. El servicio no permite bajarla del mínimo de seguridad."/>
+                </Border>
+
+                <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding IsCurve}">
+                  <TextBlock Classes="dim" Text="Arrastra los puntos. Doble clic agrega un punto; clic derecho lo quita. La línea discontinua es el mínimo." VerticalAlignment="Center" TextWrapping="Wrap"/>
+                  <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
+                    <Button Classes="small" Content="Silencio" Command="{Binding PresetSilentCommand}"/>
+                    <Button Classes="small" Content="Equilibrado" Command="{Binding PresetBalancedCommand}"/>
+                    <Button Classes="small" Content="Rendimiento" Command="{Binding PresetPerformanceCommand}"/>
+                  </StackPanel>
+                </Grid>
+                <c:CurveEditor x:Name="Curve" Height="300" Curve="{Binding Curve}" Version="{Binding CurveVersion}"
+                               Temperature="{Binding SourceTemp}" Duty="{Binding LiveDuty}" MinDuty="{Binding MinDuty}"
+                               IsLocked="{Binding !IsCurve}"/>
+
+                <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="12" RowSpacing="6" IsVisible="{Binding IsEditableCurve}">
+                  <TextBlock Classes="label" Text="Velocidad fija" IsVisible="{Binding IsFixed}"/>
+                  <Slider Grid.Column="1" Minimum="0" Maximum="100" Value="{Binding FixedDuty}" IsVisible="{Binding IsFixed}"/>
+                  <TextBlock Grid.Column="2" Classes="num" Text="{Binding FixedDuty, StringFormat='{}{0:0} %'}" IsVisible="{Binding IsFixed}" VerticalAlignment="Center"/>
+                  <TextBlock Grid.Row="1" Classes="label" Text="Mínimo"/>
+                  <Slider Grid.Row="1" Grid.Column="1" Minimum="0" Maximum="60" Value="{Binding MinDuty}"/>
+                  <TextBlock Grid.Row="1" Grid.Column="2" Classes="num" Text="{Binding MinDuty, StringFormat='{}{0:0} %'}" VerticalAlignment="Center"/>
+                  <TextBlock Grid.Row="2" Classes="label" Text="Histéresis"/>
+                  <Slider Grid.Row="2" Grid.Column="1" Minimum="0" Maximum="8" Value="{Binding Hysteresis}" TickFrequency="0.5" IsSnapToTickEnabled="True"/>
+                  <TextBlock Grid.Row="2" Grid.Column="2" Classes="num" Text="{Binding Hysteresis, StringFormat='{}{0:0.#} °C'}" VerticalAlignment="Center"/>
+                  <CheckBox Grid.Row="3" Grid.ColumnSpan="3" IsChecked="{Binding AllowZero}"
+                            Content="Permitir detenerlo (0 rpm) cuando la curva baje a 0 %; arranca con un impulso de 2 s al 60 %"/>
+                </Grid>
+              </StackPanel>
+            </Border>
+          </ScrollViewer>
+        </Grid>
+      </TabItem>
+
+      <!-- ============ COMPONENTES ============ -->
+      <TabItem Header="Componentes">
+        <Grid ColumnDefinitions="320,*" Margin="18,12,18,18">
+          <ScrollViewer Margin="0,0,12,0">
+            <StackPanel Spacing="12">
+              <Border Classes="card">
+                <DockPanel>
+                  <TextBlock DockPanel.Dock="Top" Classes="h2" Text="Tu PC" Margin="0,0,0,8"/>
+                  <ListBox ItemsSource="{Binding Components}" SelectedItem="{Binding SelectedComponent}">
+                    <ListBox.ItemTemplate>
+                      <DataTemplate x:DataType="vm:ComponentViewModel">
+                        <StackPanel>
+                          <TextBlock Classes="dim" FontSize="12" Text="{Binding KindLabel}"/>
+                          <TextBlock Text="{Binding Model}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                          <TextBlock Classes="dim" FontSize="12" Text="{Binding Summary}"/>
+                        </StackPanel>
+                      </DataTemplate>
+                    </ListBox.ItemTemplate>
+                  </ListBox>
+                </DockPanel>
+              </Border>
+              <Border Classes="card">
+                <StackPanel Spacing="8">
+                  <TextBlock Classes="h2" Text="Agregar componente"/>
+                  <ComboBox ItemsSource="{Binding Kinds}" SelectedItem="{Binding NewKind}" HorizontalAlignment="Stretch"/>
+                  <TextBox Text="{Binding NewModel}" Watermark="Modelo, p. ej. Arctic P12 PWM PST"/>
+                  <Button Classes="accent" Content="Agregar y buscar en catálogo" Command="{Binding AddComponentCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"/>
+                </StackPanel>
+              </Border>
+              <Border Classes="card">
+                <StackPanel Spacing="8">
+                  <TextBlock Classes="h2" Text="Importar de PCPartPicker"/>
+                  <TextBlock Classes="dim" TextWrapping="Wrap" Text="En tu lista de PCPartPicker pulsa «Markup», copia el texto y pégalo aquí. Se toman sólo los modelos; las fichas se buscan en el catálogo y en el sitio del fabricante."/>
+                  <TextBox Text="{Binding ImportText}" AcceptsReturn="True" Height="110" TextWrapping="NoWrap" Watermark="**Case** | [Thermaltake H200 TG RGB ATX Mid Tower Case](…)"/>
+                  <Button Content="Importar lista" Command="{Binding ImportPartListCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"/>
+                  <TextBlock Classes="dim" Text="{Binding ImportMessage}" TextWrapping="Wrap"/>
+                </StackPanel>
+              </Border>
+            </StackPanel>
+          </ScrollViewer>
+
+          <ScrollViewer Grid.Column="1">
+            <Border Classes="card" DataContext="{Binding SelectedComponent}" x:DataType="vm:ComponentViewModel">
+              <StackPanel Spacing="12">
+                <Grid ColumnDefinitions="*,Auto">
+                  <StackPanel>
+                    <TextBlock Classes="dim" Text="{Binding KindLabel}"/>
+                    <TextBox Text="{Binding Model}" FontFamily="{DynamicResource Display}" FontSize="20" FontWeight="SemiBold" MinWidth="320" HorizontalAlignment="Left"/>
+                  </StackPanel>
+                  <Button Grid.Column="1" Content="Quitar" Command="{Binding RemoveCommand}" VerticalAlignment="Top"/>
+                </Grid>
+
+                <Border Background="{DynamicResource Ceniza2}" CornerRadius="10" Padding="12">
+                  <StackPanel Spacing="8">
+                    <TextBlock FontWeight="SemiBold" Text="Completar la ficha"/>
+                    <WrapPanel>
+                      <Button Classes="accent" Content="Buscar en catálogo" Command="{Binding FindInCatalogCommand}" Margin="0,0,8,8"/>
+                      <ItemsControl ItemsSource="{Binding Links}">
+                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                          <DataTemplate x:DataType="vm:LinkOption">
+                            <Button Content="{Binding Label}" Margin="0,0,8,8"
+                                    Command="{Binding $parent[ItemsControl].((vm:ComponentViewModel)DataContext).OpenCommand}" CommandParameter="{Binding Url}"/>
+                          </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                      </ItemsControl>
+                    </WrapPanel>
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                      <TextBox Text="{Binding Url}" Watermark="Pega aquí el enlace de la ficha del fabricante o de una tienda"/>
+                      <Button Grid.Column="1" Content="Leer ficha" Command="{Binding FetchUrlCommand}" IsEnabled="{Binding !Busy}"/>
+                    </Grid>
+                    <TextBlock Classes="dim" Text="{Binding Message}" TextWrapping="Wrap"/>
+                  </StackPanel>
+                </Border>
+
+                <ItemsControl ItemsSource="{Binding Fields}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:SpecFieldViewModel">
+                      <Border BorderBrush="{DynamicResource Linea}" BorderThickness="0,1,0,0" Padding="0,6">
+                        <Grid ColumnDefinitions="170,*,200" ColumnSpacing="10">
+                          <TextBlock Text="{Binding Label}" VerticalAlignment="Center"/>
+                          <StackPanel Grid.Column="1" Spacing="4">
+                            <TextBox Text="{Binding Value, UpdateSourceTrigger=LostFocus}" Watermark="{Binding Watermark}" Classes.manual="{Binding IsManual}"/>
+                            <ItemsControl ItemsSource="{Binding Alternatives}" IsVisible="{Binding IsConflict}">
+                              <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                              <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:AlternativeViewModel">
+                                  <Button Classes="small" Content="{Binding Text}" Command="{Binding ChooseCommand}" Margin="0,0,6,0"/>
+                                </DataTemplate>
+                              </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                          </StackPanel>
+                          <Button Grid.Column="2" Classes="small" Background="{Binding ChipBrush}" BorderThickness="0" CornerRadius="999"
+                                  Content="{Binding SourceText}" Command="{Binding OpenSourceCommand}" IsHitTestVisible="{Binding HasUrl}"
+                                  ToolTip.Tip="Abrir la fuente" VerticalAlignment="Top" HorizontalAlignment="Left"/>
+                        </Grid>
+                      </Border>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
+            </Border>
+          </ScrollViewer>
+        </Grid>
+      </TabItem>
+
+      <!-- ============ AJUSTES ============ -->
+      <TabItem Header="Ajustes">
+        <ScrollViewer Margin="18,12,18,18">
+          <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+            <StackPanel Spacing="12">
+              <Border Classes="card">
+                <StackPanel Spacing="10">
+                  <TextBlock Classes="h2" Text="Seguridad"/>
+                  <TextBlock Classes="dim" TextWrapping="Wrap" Text="Si la CPU o la GPU llegan a estas temperaturas, todos los ventiladores van al 100 % sin importar las curvas. Si el servicio deja de responder 5 s, un watchdog devuelve los ventiladores a la BIOS."/>
+                  <Grid ColumnDefinitions="180,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="8">
+                    <TextBlock Classes="label" Text="CPU crítica (°C)"/>
+                    <NumericUpDown Grid.Column="1" Value="{Binding CriticalCpu}" Minimum="60" Maximum="105" Increment="1" FormatString="0"/>
+                    <TextBlock Grid.Row="1" Classes="label" Text="GPU crítica (°C)"/>
+                    <NumericUpDown Grid.Row="1" Grid.Column="1" Value="{Binding CriticalGpu}" Minimum="60" Maximum="100" Increment="1" FormatString="0"/>
+                    <TextBlock Grid.Row="2" Classes="label" Text="Intervalo de muestreo (s)"/>
+                    <NumericUpDown Grid.Row="2" Grid.Column="1" Value="{Binding SampleSeconds}" Minimum="0.25" Maximum="5" Increment="0.25" FormatString="0.00"/>
+                  </Grid>
+                  <TextBlock Classes="dim" TextWrapping="Wrap" Text="La memoria se lee cada 5 s y los discos cada 30 s, para no despertarlos ni gastar CPU."/>
+                </StackPanel>
+              </Border>
+              <Border Classes="card">
+                <StackPanel Spacing="10">
+                  <TextBlock Classes="h2" Text="Apariencia"/>
+                  <CheckBox Content="Animar los ventiladores del PC virtual" IsChecked="{Binding Animations}"/>
+                  <TextBlock Classes="dim" TextWrapping="Wrap" Text="Los colores del tema y los umbrales de temperatura están en theme.json. Edítalo y pulsa «Recargar tema»."/>
+                  <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Button Content="Abrir carpeta del tema" Command="{Binding OpenThemeFolderCommand}"/>
+                    <Button Classes="accent" Content="Recargar tema" Command="{Binding ReloadThemeCommand}"/>
+                  </StackPanel>
+                  <TextBlock Classes="dim" Text="{Binding ThemeMessage}" TextWrapping="Wrap"/>
+                </StackPanel>
+              </Border>
+            </StackPanel>
+            <StackPanel Grid.Column="1" Spacing="12">
+              <Border Classes="card">
+                <StackPanel Spacing="10">
+                  <TextBlock Classes="h2" Text="Conexión"/>
+                  <TextBlock Text="{Binding Connection}" FontWeight="SemiBold"/>
+                  <ItemsControl ItemsSource="{Binding Notes}">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="x:String">
+                        <TextBlock Text="{Binding}" TextWrapping="Wrap" Classes="dim" Margin="0,0,0,6"/>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                  <TextBlock Classes="dim" TextWrapping="Wrap" IsVisible="{Binding IsDemo}"
+                             Text="Para leer y controlar tu hardware instala el servicio con install.ps1 (como administrador) e instala PawnIO. La app no necesita permisos de administrador: sólo el servicio toca el hardware."/>
+                  <Button Content="Reintentar conexión con el servicio" Command="{Binding RetryServiceCommand}" HorizontalAlignment="Left"/>
+                </StackPanel>
+              </Border>
+              <Border Classes="card">
+                <StackPanel Spacing="6">
+                  <TextBlock Classes="h2" Text="Créditos y licencias"/>
+                  <TextBlock Classes="dim" TextWrapping="Wrap" Text="Lectura de sensores y control: LibreHardwareMonitorLib (MPL 2.0) con el driver PawnIO. Interfaz: Avalonia (MIT). Tipografías Saira Semi Condensed e Inter (SIL Open Font License 1.1)."/>
+                </StackPanel>
+              </Border>
+            </StackPanel>
+          </Grid>
+        </ScrollViewer>
+      </TabItem>
+    </TabControl>
+  </DockPanel>
+</Window>

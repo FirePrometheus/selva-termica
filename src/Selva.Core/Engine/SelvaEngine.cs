@@ -133,6 +133,7 @@ public sealed class SelvaEngine : IDisposable
 
         var outp = _ctl.Step(new FanController.Input(cfg, values, rpm, now, dt, _safe, _identify?.channel));
 
+        if (_watchdogTripped) _applied.Clear();
         // Re-assert every few seconds: some BIOSes take a header back after sleep.
         bool reassert = (now - _lastReassert).TotalSeconds > 5;
         if (reassert) _lastReassert = now;
@@ -193,8 +194,8 @@ public sealed class SelvaEngine : IDisposable
             if (age.TotalSeconds > limit && !_stop)
             {
                 try { _hw.RestoreAll(); } catch { }
-                _applied.Clear();
-                _watchdogTripped = true;
+                _watchdogTripped = true; // the loop clears _applied itself, so every duty is re-sent
+
                 Interlocked.Exchange(ref _heartbeatTicks, DateTime.UtcNow.Ticks);
             }
         }

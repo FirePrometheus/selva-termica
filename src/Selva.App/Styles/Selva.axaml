@@ -1,0 +1,188 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+  <!-- Base -->
+  <Style Selector="Window">
+    <Setter Property="Background" Value="{DynamicResource Basalto}"/>
+    <Setter Property="Foreground" Value="{DynamicResource Texto}"/>
+    <Setter Property="FontFamily" Value="{DynamicResource Body}"/>
+    <Setter Property="FontSize" Value="14"/>
+  </Style>
+  <Style Selector="TextBlock.h1">
+    <Setter Property="FontFamily" Value="{DynamicResource Display}"/>
+    <Setter Property="FontWeight" Value="Bold"/>
+    <Setter Property="FontSize" Value="24"/>
+    <Setter Property="Foreground" Value="{DynamicResource Helecho}"/>
+  </Style>
+  <Style Selector="TextBlock.h2">
+    <Setter Property="FontFamily" Value="{DynamicResource Display}"/>
+    <Setter Property="FontWeight" Value="SemiBold"/>
+    <Setter Property="FontSize" Value="18"/>
+    <Setter Property="Foreground" Value="{DynamicResource Liquen}"/>
+  </Style>
+  <Style Selector="TextBlock.big">
+    <Setter Property="FontFamily" Value="{DynamicResource Display}"/>
+    <Setter Property="FontWeight" Value="SemiBold"/>
+    <Setter Property="FontSize" Value="24"/>
+  </Style>
+  <Style Selector="TextBlock.num">
+    <Setter Property="FontFamily" Value="{DynamicResource Display}"/>
+    <Setter Property="FontWeight" Value="SemiBold"/>
+    <Setter Property="FontSize" Value="15"/>
+  </Style>
+  <Style Selector="TextBlock.dim">
+    <Setter Property="Foreground" Value="{DynamicResource Tenue}"/>
+    <Setter Property="FontSize" Value="13"/>
+  </Style>
+  <Style Selector="TextBlock.label">
+    <Setter Property="Foreground" Value="{DynamicResource Tenue}"/>
+    <Setter Property="FontSize" Value="13"/>
+    <Setter Property="VerticalAlignment" Value="Center"/>
+  </Style>
+
+  <!-- Surfaces -->
+  <Style Selector="Border.card">
+    <Setter Property="Background" Value="{DynamicResource Ceniza}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource Linea}"/>
+    <Setter Property="BorderThickness" Value="1"/>
+    <Setter Property="CornerRadius" Value="12"/>
+    <Setter Property="Padding" Value="14"/>
+  </Style>
+  <Style Selector="Border.tile">
+    <Setter Property="Background" Value="{DynamicResource Ceniza2}"/>
+    <Setter Property="CornerRadius" Value="8"/>
+    <Setter Property="Padding" Value="10,6,10,6"/>
+    <Setter Property="BorderThickness" Value="3,0,0,0"/>
+    <Setter Property="Margin" Value="0,0,6,6"/>
+  </Style>
+  <Style Selector="Border.chip">
+    <Setter Property="CornerRadius" Value="999"/>
+    <Setter Property="Padding" Value="8,2"/>
+    <Setter Property="Background" Value="{DynamicResource Coigue}"/>
+    <Setter Property="VerticalAlignment" Value="Center"/>
+    <Setter Property="HorizontalAlignment" Value="Left"/>
+  </Style>
+  <Style Selector="Border.chip > TextBlock">
+    <Setter Property="FontSize" Value="12"/>
+  </Style>
+  <Style Selector="Border.alert">
+    <Setter Property="Background" Value="#3A1A12"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource Lava}"/>
+    <Setter Property="BorderThickness" Value="4,0,0,0"/>
+    <Setter Property="Padding" Value="12,8"/>
+  </Style>
+  <Style Selector="Border.headerbar">
+    <Setter Property="Background" Value="{DynamicResource Musgo}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource Lava}"/>
+    <Setter Property="BorderThickness" Value="0,0,0,3"/>
+    <Setter Property="Padding" Value="18,10"/>
+  </Style>
+
+  <!-- Buttons -->
+  <Style Selector="Button">
+    <Setter Property="Background" Value="{DynamicResource Ceniza2}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource Linea}"/>
+    <Setter Property="BorderThickness" Value="1"/>
+    <Setter Property="CornerRadius" Value="8"/>
+    <Setter Property="Padding" Value="14,8"/>
+    <Setter Property="MinHeight" Value="36"/>
+    <Setter Property="FontWeight" Value="SemiBold"/>
+  </Style>
+  <Style Selector="Button:pointerover /template/ ContentPresenter">
+    <Setter Property="BorderBrush" Value="{DynamicResource Nalca}"/>
+    <Setter Property="Background" Value="#2E2826"/>
+  </Style>
+  <Style Selector="Button.accent">
+    <Setter Property="Background" Value="{DynamicResource Coigue}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource Nalca}"/>
+  </Style>
+  <Style Selector="Button.accent:pointerover /template/ ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource Nalca}"/>
+  </Style>
+  <Style Selector="Button.small">
+    <Setter Property="MinHeight" Value="28"/>
+    <Setter Property="Padding" Value="10,3"/>
+    <Setter Property="FontSize" Value="12"/>
+  </Style>
+  <Style Selector="ToggleButton.hot">
+    <Setter Property="Background" Value="#2A1611"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource Lava}"/>
+    <Setter Property="BorderThickness" Value="1"/>
+    <Setter Property="CornerRadius" Value="8"/>
+    <Setter Property="Padding" Value="14,8"/>
+    <Setter Property="FontWeight" Value="SemiBold"/>
+    <Setter Property="Foreground" Value="#FFD2C4"/>
+  </Style>
+  <Style Selector="ToggleButton.hot:checked /template/ ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource Lava}"/>
+    <Setter Property="Foreground" Value="White"/>
+  </Style>
+  <Style Selector="ToggleButton.hot:pointerover /template/ ContentPresenter">
+    <Setter Property="BorderBrush" Value="{DynamicResource Brasa}"/>
+  </Style>
+
+  <!-- Tabs as pills on the moss band -->
+  <Style Selector="TabControl">
+    <Setter Property="Padding" Value="0"/>
+  </Style>
+  <Style Selector="TabControl /template/ ItemsPresenter#PART_ItemsPresenter">
+    <Setter Property="Margin" Value="18,8,18,0"/>
+  </Style>
+  <Style Selector="TabItem">
+    <Setter Property="FontFamily" Value="{DynamicResource Display}"/>
+    <Setter Property="FontSize" Value="17"/>
+    <Setter Property="FontWeight" Value="SemiBold"/>
+    <Setter Property="MinHeight" Value="36"/>
+    <Setter Property="Padding" Value="16,4"/>
+    <Setter Property="Margin" Value="0,0,6,0"/>
+    <Setter Property="CornerRadius" Value="999"/>
+    <Setter Property="Foreground" Value="{DynamicResource Tenue}"/>
+  </Style>
+  <Style Selector="TabItem:selected">
+    <Setter Property="Background" Value="{DynamicResource Coigue}"/>
+    <Setter Property="Foreground" Value="{DynamicResource Liquen}"/>
+  </Style>
+  <Style Selector="TabItem:selected /template/ Border#PART_SelectedPipe">
+    <Setter Property="IsVisible" Value="False"/>
+  </Style>
+  <Style Selector="TabItem:pointerover /template/ Border#PART_LayoutRoot">
+    <Setter Property="Background" Value="#1A4A31"/>
+  </Style>
+
+  <!-- Inputs -->
+  <Style Selector="TextBox">
+    <Setter Property="Background" Value="#0C0A09"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource Linea}"/>
+    <Setter Property="CornerRadius" Value="6"/>
+  </Style>
+  <Style Selector="TextBox.manual">
+    <Setter Property="BorderBrush" Value="{DynamicResource Liquen}"/>
+  </Style>
+  <Style Selector="ComboBox">
+    <Setter Property="Background" Value="#0C0A09"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource Linea}"/>
+    <Setter Property="CornerRadius" Value="6"/>
+  </Style>
+  <Style Selector="ListBox">
+    <Setter Property="Background" Value="Transparent"/>
+  </Style>
+  <Style Selector="ListBoxItem">
+    <Setter Property="CornerRadius" Value="8"/>
+    <Setter Property="Margin" Value="0,0,0,4"/>
+    <Setter Property="Padding" Value="10,8"/>
+  </Style>
+  <Style Selector="ListBoxItem:selected /template/ ContentPresenter">
+    <Setter Property="Background" Value="#1D5A3A88"/>
+  </Style>
+  <Style Selector="ProgressBar.duty">
+    <Setter Property="Foreground" Value="{DynamicResource Helecho}"/>
+    <Setter Property="Background" Value="#0C0A09"/>
+    <Setter Property="MinHeight" Value="8"/>
+    <Setter Property="MinWidth" Value="0"/>
+    <Setter Property="Height" Value="8"/>
+    <Setter Property="CornerRadius" Value="4"/>
+  </Style>
+  <Style Selector="ScrollViewer">
+    <Setter Property="AllowAutoHide" Value="True"/>
+  </Style>
+</Styles>

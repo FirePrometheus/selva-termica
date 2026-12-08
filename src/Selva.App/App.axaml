@@ -1,0 +1,37 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="Selva.App.App"
+             RequestedThemeVariant="Dark">
+  <Application.Resources>
+    <ResourceDictionary>
+      <FontFamily x:Key="Display">avares://SelvaTermica/Assets/Fonts#Saira SemiCondensed</FontFamily>
+      <FontFamily x:Key="Body">avares://SelvaTermica/Assets/Fonts#Inter</FontFamily>
+      <!-- Palette tokens; replaced at runtime from theme.json (see Theme.cs). -->
+      <SolidColorBrush x:Key="Basalto" Color="#110E0D"/>
+      <SolidColorBrush x:Key="Ceniza" Color="#1B1716"/>
+      <SolidColorBrush x:Key="Ceniza2" Color="#25201E"/>
+      <SolidColorBrush x:Key="Linea" Color="#3B3330"/>
+      <SolidColorBrush x:Key="Texto" Color="#EEE8E1"/>
+      <SolidColorBrush x:Key="Tenue" Color="#ADA39A"/>
+      <SolidColorBrush x:Key="Lava" Color="#D63C1C"/>
+      <SolidColorBrush x:Key="Brasa" Color="#FF7040"/>
+      <SolidColorBrush x:Key="Musgo" Color="#0F3424"/>
+      <SolidColorBrush x:Key="Coigue" Color="#1D5A3A"/>
+      <SolidColorBrush x:Key="Nalca" Color="#3E8E4E"/>
+      <SolidColorBrush x:Key="Helecho" Color="#7CBC5A"/>
+      <SolidColorBrush x:Key="Liquen" Color="#C3DD92"/>
+      <SolidColorBrush x:Key="Pcb" Color="#123A28"/>
+      <Color x:Key="SystemAccentColor">#3E8E4E</Color>
+      <Color x:Key="SystemAccentColorLight1">#5FA86A</Color>
+      <Color x:Key="SystemAccentColorLight2">#7CBC5A</Color>
+      <Color x:Key="SystemAccentColorLight3">#C3DD92</Color>
+      <Color x:Key="SystemAccentColorDark1">#1D5A3A</Color>
+      <Color x:Key="SystemAccentColorDark2">#0F3424</Color>
+      <Color x:Key="SystemAccentColorDark3">#0B2619</Color>
+    </ResourceDictionary>
+  </Application.Resources>
+  <Application.Styles>
+    <FluentTheme />
+    <StyleInclude Source="avares://SelvaTermica/Styles/Selva.axaml" />
+  </Application.Styles>
+</Application>
