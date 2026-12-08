@@ -1,6 +1,6 @@
 name: build
 on:
-  push:            # branches and tags; a v* tag also publishes a GitHub release
+  push:            # a push to main with a new <Version> publishes a GitHub release
   pull_request:
   workflow_dispatch:
 jobs:
@@ -32,18 +32,20 @@ jobs:
           name: SelvaTermica-win-x64
           path: dist/SelvaTermica-win-x64.zip
       - name: Release
-        if: startsWith(github.ref, 'refs/tags/v')
+        # Publishes once per version: bump <Version> in Directory.Build.props and push to main.
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          $version = ([xml](Get-Content Directory.Build.props)).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
+          $tag = "v$version"
+          gh release view $tag --repo "${{ github.repository }}" *> $null
+          if ($LASTEXITCODE -eq 0) { Write-Host "$tag ya está publicada"; exit 0 }
           # Fixed names so README can link to releases/latest/download/<name>.
-          $setup = Get-ChildItem dist/SelvaTermica-Setup-*.exe | Select-Object -First 1
-          Copy-Item $setup.FullName dist/SelvaTermica-Setup.exe
-          $notes = @"
-          Descarga **SelvaTermica-Setup.exe** y ábrelo. Requiere Windows 10/11 x64 y el driver PawnIO (https://pawnio.eu).
-
-          Cambios: https://github.com/${{ github.repository }}/commits/${{ github.ref_name }}
-          "@
-          gh release create "${{ github.ref_name }}" dist/SelvaTermica-Setup.exe dist/SelvaTermica-win-x64.zip `
-            --repo "${{ github.repository }}" --title "Selva Térmica ${{ github.ref_name }}" --notes $notes
+          Copy-Item "dist/SelvaTermica-Setup-$version.exe" dist/SelvaTermica-Setup.exe
+          $notes = "Descarga **SelvaTermica-Setup.exe** y ábrelo. Requiere Windows 10/11 x64 y el driver PawnIO (https://pawnio.eu). " +
+                   "El instalador no está firmado: si Windows muestra «Windows protegió su PC», pulsa «Más información» y «Ejecutar de todas formas»."
+          gh release create $tag dist/SelvaTermica-Setup.exe dist/SelvaTermica-win-x64.zip `
+            --repo "${{ github.repository }}" --target "${{ github.sha }}" --title "Selva Térmica $version" --notes $notes
+          exit $LASTEXITCODE
