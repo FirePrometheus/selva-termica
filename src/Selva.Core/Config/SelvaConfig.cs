@@ -69,7 +69,8 @@ public sealed class Profile
 
 public sealed class SelvaConfig
 {
-    public int Version { get; set; } = 1;
+    /// <summary>2: the real layout of this PC (radiator in front, two roof fans, no rear fan). See <see cref="ConfigMigration"/>.</summary>
+    public int Version { get; set; } = ConfigMigration.Current;
     public string Theme { get; set; } = "selva";
     public bool Animations { get; set; } = true;
     public List<FanConfig> Fans { get; set; } = new();
@@ -80,6 +81,8 @@ public sealed class SelvaConfig
     public List<ComponentSpec> Components { get; set; } = new();
     /// <summary>Set once the components the PC reports about itself were added on first run.</summary>
     public bool InventoryMerged { get; set; }
+    /// <summary>Set by a migration that moved fans: on the next start, fans on silent headers move to spinning ones.</summary>
+    public bool ReassignPending { get; set; }
 
     public FanConfig? Fan(string position) => Fans.FirstOrDefault(f => f.Position == position);
 

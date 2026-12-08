@@ -25,8 +25,10 @@ public class AssignAndInventoryTests
         var ch = AsusHeaders();
         ChannelMatcher.AutoAssign(cfg, ch);
         Assert.Equal("AIO Pump", Name(cfg, "pump", ch));
-        Assert.Equal("CPU Optional Fan", Name(cfg, "top-1", ch));
-        Assert.Equal("Chassis Fan #3", Name(cfg, "rear-1", ch));
+        Assert.Equal("CPU Optional Fan", Name(cfg, "front-1", ch));
+        Assert.Equal("Chassis Fan #1", Name(cfg, "front-3", ch));
+        Assert.Equal("Chassis Fan #2", Name(cfg, "top-1", ch));
+        Assert.Equal("Chassis Fan #3", Name(cfg, "top-2", ch));
     }
 
     [Fact]
@@ -36,26 +38,70 @@ public class AssignAndInventoryTests
         var ch = AsusHeaders();
         var rpm = Rpm(ch, ("CPU Fan", 2400), ("Chassis Fan #1", 1200), ("Chassis Fan #2", 1210), ("Chassis Fan #4", 900));
         ChannelMatcher.AutoAssign(cfg, ch, rpm);
-        Assert.Equal("CPU Fan", Name(cfg, "pump", ch));          // AIO Pump header is empty
-        Assert.Equal("Chassis Fan #4", Name(cfg, "rear-1", ch)); // #3 is empty
+        Assert.Equal("CPU Fan", Name(cfg, "pump", ch));             // AIO Pump header is empty
+        Assert.Equal("Chassis Fan #4", Name(cfg, "top-2", ch));     // #3 is empty
         Assert.Equal("GPU Fan", Name(cfg, "gpu", ch));
     }
 
-    [Fact]
-    public void Reassign_moves_only_fans_on_dead_headers_and_keeps_old_when_nothing_better()
+    /// <summary>The user's 0.2.0 config: v1 layout, rear on #3, radiator on CPU_OPT and pump on AIO Pump, all at 0 rpm.</summary>
+    static SelvaConfig V1UserConfig(List<FanChannelInfo> ch)
     {
-        var cfg = DefaultBuild.Create();
+        var cfg = new SelvaConfig
+        {
+            Version = 1, ActiveProfile = "Rendimiento",
+            Fans =
+            {
+                new() { Position = "front-1", Name = "Frontal superior", Role = FanRole.Front, ChannelId = Id(ch, "Chassis Fan #1") },
+                new() { Position = "front-2", Name = "Frontal inferior", Role = FanRole.Front, ChannelId = Id(ch, "Chassis Fan #2") },
+                new() { Position = "rear-1", Name = "Trasero", Role = FanRole.Rear, ChannelId = Id(ch, "Chassis Fan #3") },
+                new() { Position = "top-1", Name = "Radiador H55", Role = FanRole.RadiatorFan, ChannelId = Id(ch, "CPU Optional Fan") },
+                new() { Position = "pump", Name = "Bomba H55", Role = FanRole.Pump, Mode = FanMode.Fixed, FixedDuty = 100, ChannelId = Id(ch, "AIO Pump") },
+                new() { Position = "gpu", Name = "Ventiladores GPU", Role = FanRole.Gpu, Mode = FanMode.Curve, ChannelId = Id(ch, "GPU Fan") },
+            },
+        };
+        cfg.Components.Add(new Selva.Core.Specs.ComponentSpec { Kind = "gpu", Model = "gtx 970" });
+        return cfg;
+    }
+
+    [Fact]
+    public void V1_layout_becomes_the_real_one_and_moves_dead_headers()
+    {
         var ch = AsusHeaders();
-        ChannelMatcher.AutoAssign(cfg, ch); // the user's state: pump on AIO Pump, rear on #3, radiator on CPU_OPT
-        var rpm = Rpm(ch, ("CPU Fan", 2400), ("Chassis Fan #1", 1200), ("Chassis Fan #2", 1210), ("Chassis Fan #5", 0), ("Chassis Fan #4", 900));
-        var changes = ChannelMatcher.Reassign(cfg, ch, rpm);
-        Assert.Equal("Chassis Fan #1", Name(cfg, "front-1", ch));
+        var cfg = V1UserConfig(ch);
+        Assert.True(ConfigMigration.Apply(cfg));
+        Assert.Equal(2, cfg.Version);
+        Assert.Equal(new[] { "front-1", "front-3", "top-1", "top-2", "pump", "gpu" }, cfg.Fans.Select(f => f.Position));
+        Assert.Equal(FanRole.RadiatorFan, cfg.Fan("front-1")!.Role);
+        Assert.Equal("Chassis Fan #1", Name(cfg, "front-1", ch));   // the header of the old "Frontal superior"
+        Assert.Equal("Chassis Fan #2", Name(cfg, "front-3", ch));
+        Assert.Null(cfg.Fan("top-1")!.ChannelId);
+        Assert.Equal(FanMode.Curve, cfg.Fan("gpu")!.Mode);           // user's choice kept
+        Assert.Equal("Rendimiento", cfg.ActiveProfile);
+        Assert.Contains("top-2", cfg.Profiles.Single(p => p.Name == "Rendimiento").Curves.Keys);
+        Assert.Single(cfg.Components);
+        Assert.True(cfg.ReassignPending);
+
+        // Next start with real speeds: roof fans and pump go to the headers that spin.
+        var rpm = Rpm(ch, ("CPU Fan", 2400), ("Chassis Fan #1", 1577), ("Chassis Fan #2", 1577), ("Chassis Fan #4", 1100), ("Chassis Fan #5", 0));
+        ChannelMatcher.Reassign(cfg, ch, rpm);
         Assert.Equal("CPU Fan", Name(cfg, "pump", ch));
-        Assert.Equal("Chassis Fan #4", Name(cfg, "rear-1", ch));
-        Assert.Equal("CPU Optional Fan", Name(cfg, "top-1", ch)); // nothing else spins: keeps its header
-        Assert.Equal(2, changes.Count);
+        Assert.Equal("Chassis Fan #1", Name(cfg, "front-1", ch));
+        Assert.Equal("Chassis Fan #4", Name(cfg, "top-1", ch));
         Assert.Equal(cfg.Fans.Count(f => f.ChannelId is not null), cfg.Fans.Where(f => f.ChannelId is not null).Select(f => f.ChannelId).Distinct().Count());
     }
+
+    [Fact]
+    public void Edited_v1_layout_is_left_alone()
+    {
+        var ch = AsusHeaders();
+        var cfg = V1UserConfig(ch);
+        cfg.Fan("rear-1")!.Name = "Mi trasero";
+        Assert.True(ConfigMigration.Apply(cfg));
+        Assert.Contains(cfg.Fans, f => f.Position == "rear-1");
+        Assert.False(cfg.ReassignPending);
+    }
+
+    static string Id(List<FanChannelInfo> ch, string name) => ch.Single(c => c.Name == name).Id;
 
     [Fact]
     public void Detected_gpu_completes_the_one_typed_by_hand()

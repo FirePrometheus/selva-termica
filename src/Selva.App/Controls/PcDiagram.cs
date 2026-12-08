@@ -105,7 +105,10 @@ public sealed class PcDiagram : Control
                 var p1 = m.RadiatorPosition == "top" ? new Point(rad.Left + 24, rad.Bottom) : new Point(rad.Left, rad.Top + 26);
                 Tube(ctx, tube, p0, cpuRect.Center + new Point(-30, -14));
                 Tube(ctx, tube, p1, cpuRect.Center + new Point(-26, -24));
-                Label(ctx, string.IsNullOrEmpty(m.CoolerName) ? "AIO" : m.CoolerName, rad.Center.X + (m.RadiatorPosition == "top" ? 0 : 70), rad.Bottom + 14, 12, Palette.B("Liquen"));
+                // Top: under the radiator. Front/rear: above it, clear of the slots below and of the tubes.
+                var name = string.IsNullOrEmpty(m.CoolerName) ? "AIO" : m.CoolerName;
+                if (m.RadiatorPosition == "top") Label(ctx, name, rad.Center.X, rad.Bottom + 14, 12, Palette.B("Liquen"));
+                else Label(ctx, name, rad.Left - 20, rad.Top - 12, 12, Palette.B("Liquen"));
             }
         }
 

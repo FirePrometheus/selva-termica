@@ -1,11 +1,13 @@
 name: build
 on:
-  push:
+  push:            # branches and tags; a v* tag also publishes a GitHub release
   pull_request:
   workflow_dispatch:
 jobs:
   windows:
     runs-on: windows-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
@@ -29,3 +31,19 @@ jobs:
         with:
           name: SelvaTermica-win-x64
           path: dist/SelvaTermica-win-x64.zip
+      - name: Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # Fixed names so README can link to releases/latest/download/<name>.
+          $setup = Get-ChildItem dist/SelvaTermica-Setup-*.exe | Select-Object -First 1
+          Copy-Item $setup.FullName dist/SelvaTermica-Setup.exe
+          $notes = @"
+          Descarga **SelvaTermica-Setup.exe** y ábrelo. Requiere Windows 10/11 x64 y el driver PawnIO (https://pawnio.eu).
+
+          Cambios: https://github.com/${{ github.repository }}/commits/${{ github.ref_name }}
+          "@
+          gh release create "${{ github.ref_name }}" dist/SelvaTermica-Setup.exe dist/SelvaTermica-win-x64.zip `
+            --repo "${{ github.repository }}" --title "Selva Térmica ${{ github.ref_name }}" --notes $notes

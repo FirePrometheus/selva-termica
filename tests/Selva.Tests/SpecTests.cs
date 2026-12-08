@@ -143,9 +143,11 @@ public class SpecTests
     public void Default_build_matches_the_users_pc()
     {
         var cfg = DefaultBuild.Create().Sanitize();
-        Assert.Equal(2, cfg.Fans.Count(f => f.Role == Selva.Core.FanRole.Front));
-        Assert.Single(cfg.Fans, f => f.Role == Selva.Core.FanRole.Rear);
-        Assert.Single(cfg.Fans, f => f.Role == Selva.Core.FanRole.RadiatorFan);
+        // Radiator fan in the upper front slot, one front intake below, two roof exhausts, no rear fan.
+        Assert.Single(cfg.Fans, f => f.Role == Selva.Core.FanRole.Front && f.Position == "front-3");
+        Assert.Equal(2, cfg.Fans.Count(f => f.Role == Selva.Core.FanRole.Top));
+        Assert.DoesNotContain(cfg.Fans, f => f.Role == Selva.Core.FanRole.Rear);
+        Assert.Single(cfg.Fans, f => f.Role == Selva.Core.FanRole.RadiatorFan && f.Position == "front-1");
         Assert.Single(cfg.Fans, f => f.Role == Selva.Core.FanRole.Pump);
         Assert.Contains(cfg.Components, c => c.Model == "Thermaltake H200 TG RGB");
         Assert.Contains(cfg.Components, c => c.Model == "Corsair Hydro Series H55");

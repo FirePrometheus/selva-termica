@@ -18,10 +18,10 @@ public class EngineTests
         ChannelMatcher.AutoAssign(cfg, info.Channels);
         string Name(string pos) => info.Channels.Single(c => c.Id == cfg.Fan(pos)!.ChannelId).Name;
         Assert.Equal("CPU Fan", Name("pump"));
-        Assert.Equal("CPU Optional Fan", Name("top-1"));
-        Assert.Equal("Chassis Fan #1", Name("front-1"));
-        Assert.Equal("Chassis Fan #2", Name("front-2"));
-        Assert.Equal("Chassis Fan #3", Name("rear-1"));
+        Assert.Equal("CPU Optional Fan", Name("front-1")); // radiator fan, upper front
+        Assert.Equal("Chassis Fan #1", Name("front-3"));
+        Assert.Equal("Chassis Fan #2", Name("top-1"));
+        Assert.Equal("Chassis Fan #3", Name("top-2"));
         Assert.Equal("GPU Fan", Name("gpu"));
     }
 
@@ -106,11 +106,11 @@ public class EngineTests
         Assert.All(s2.Fans.Where(f => f.ChannelId is not null), f => Assert.Equal(100, f.Duty));
 
         var cfg = link.Config;
-        cfg.Fan("rear-1")!.Name = "Trasero 140";
+        cfg.Fan("top-2")!.Name = "Techo 140";
         var changed = new TaskCompletionSource<SelvaConfig>();
         link.ConfigChanged += c => changed.TrySetResult(c);
         await link.SetConfigAsync(cfg);
-        Assert.Equal("Trasero 140", (await changed.Task.WaitAsync(TimeSpan.FromSeconds(5))).Fan("rear-1")!.Name);
+        Assert.Equal("Techo 140", (await changed.Task.WaitAsync(TimeSpan.FromSeconds(5))).Fan("top-2")!.Name);
     }
 
     [Fact]

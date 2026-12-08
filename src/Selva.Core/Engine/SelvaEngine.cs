@@ -57,7 +57,16 @@ public sealed class SelvaEngine : IDisposable
         _sensorClass = _sensors.GroupBy(s => ClassOf(s.HardwareKind)).ToDictionary(g => g.Key, g => g.Select(s => s.Id).ToHashSet());
         lock (_cfgLock)
         {
-            bool changed = ChannelMatcher.AutoAssign(_cfg, Machine.Channels, ReadChannelRpm(null)) > 0;
+            var rpm = ReadChannelRpm(null);
+            bool changed;
+            if (_cfg.ReassignPending)
+            {
+                // After a layout migration: fans on headers that read 0 rpm move to headers that spin.
+                ChannelMatcher.Reassign(_cfg, Machine.Channels, rpm);
+                _cfg.ReassignPending = false;
+                changed = true;
+            }
+            else changed = ChannelMatcher.AutoAssign(_cfg, Machine.Channels, rpm) > 0;
             // First run: add what the PC reports about itself (CPU, board, GPU, RAM, disks).
             if (!_cfg.InventoryMerged && Machine.Detected.Count > 0)
             {

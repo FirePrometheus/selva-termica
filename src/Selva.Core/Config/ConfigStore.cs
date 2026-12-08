@@ -19,7 +19,7 @@ public static class ConfigStore
             if (File.Exists(path))
             {
                 var cfg = JsonSerializer.Deserialize<SelvaConfig>(File.ReadAllText(path), Json.Options);
-                if (cfg is not null) return cfg.Sanitize();
+                if (cfg is not null) { ConfigMigration.Apply(cfg); return cfg.Sanitize(); }
             }
         }
         catch (Exception)

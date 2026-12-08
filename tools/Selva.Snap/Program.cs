@@ -40,7 +40,7 @@ string[] names = { "1-panel", "2-ventiladores", "3-componentes", "4-ajustes" };
 for (int i = 0; i < names.Length; i++)
 {
     tabs.SelectedIndex = i;
-    if (i == 1) vm.SelectedFan = vm.Fans.First(f => f.Position == "top-1");
+    if (i == 1) vm.SelectedFan = vm.Fans.First(f => f.Position == "front-1");
     Pump(1200);
     var frame = win.CaptureRenderedFrame();
     frame?.Save(Path.Combine(outDir, names[i] + ".png"));

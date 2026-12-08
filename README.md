@@ -2,15 +2,29 @@
 
 Monitor de temperaturas y control de ventiladores para Windows, con un PC virtual que se dibuja a partir de tus componentes. Tema industrial biofílico: basalto, verdes de selva valdiviana y rojo volcánico solo para el calor.
 
+## Descargar
+
+### [⬇ Descargar el instalador (última versión)](https://github.com/FirePrometheus/selva-termica/releases/latest/download/SelvaTermica-Setup.exe)
+
+Windows 10 u 11 de 64 bits. Antes de abrirlo:
+
+1. Instala el driver **PawnIO** desde <https://pawnio.eu>. Sin él no hay temperatura de CPU ni control de los ventiladores de la placa.
+2. Abre `SelvaTermica-Setup.exe`. El instalador no está firmado, así que Windows puede mostrar «Windows protegió su PC»: pulsa **Más información → Ejecutar de todas formas**.
+3. Acepta el permiso de administrador. Al terminar, el servicio ya está en marcha y **Selva Térmica** queda en el menú Inicio.
+
+Versiones anteriores y el `.zip` portátil: [Releases](https://github.com/FirePrometheus/selva-termica/releases).
+
 Viene configurado para este equipo:
 
 | Posición | Qué es | Control por defecto |
 |---|---|---|
-| Frontal superior y Frontal inferior | 2 ventiladores de 120 mm al frente de la Thermaltake H200 TG RGB | Curva según el más caliente entre CPU y GPU |
-| Trasero | 1 ventilador de 120 mm | Curva según la CPU |
-| Radiador H55 | Ventilador del radiador del Corsair H55, arriba | Curva según la CPU |
+| Radiador H55 | Ventilador del radiador del Corsair H55, en el hueco frontal superior, mete aire | Curva según la CPU |
+| Frontal inferior | Ventilador de 120 mm al frente, mete aire | Curva según el más caliente entre CPU y GPU |
+| Techo delantero y Techo trasero | 2 ventiladores en el techo de la Thermaltake H200 TG RGB, sacan aire | Curva según el más caliente entre CPU y GPU |
 | Bomba H55 | Bomba del AIO | Fija al 100 %, bloqueada |
 | Ventiladores GPU | Ventiladores de la tarjeta de video | Los controla el driver hasta que elijas una curva |
+
+No hay ventilador trasero. Si cambias el armado, edita cada ventilador en **Ventiladores** (nombre, posición y canal).
 
 ![Panel](docs/capturas/1-panel.png)
 
@@ -44,7 +58,7 @@ Viene configurado para este equipo:
 ## Instalación
 
 1. Instala **PawnIO** desde <https://pawnio.eu>. Sin él no hay temperatura de CPU ni control de los cabezales de la placa; la GPU y los discos sí funcionan. Si falta, el instalador te ofrece abrir su página.
-2. Descarga `SelvaTermica-Setup-<versión>.exe` (en GitHub: **Actions** → la última compilación → *Artifacts* → **SelvaTermica-Setup**) y ábrelo. Windows pide permiso de administrador una vez; no hace falta PowerShell.
+2. Descarga y abre el [instalador de la última versión](https://github.com/FirePrometheus/selva-termica/releases/latest/download/SelvaTermica-Setup.exe). Windows pide permiso de administrador una vez; no hace falta PowerShell.
 3. El instalador copia todo a `C:\Program Files\SelvaTermica`, registra y arranca el servicio, y crea el acceso en el menú Inicio. Opcional: abrir la app al iniciar sesión y acceso en el escritorio.
 
 Para desinstalar: **Configuración → Aplicaciones → Selva Térmica → Desinstalar**. Al detenerse, el servicio devuelve los ventiladores a la BIOS. Tu configuración queda en `C:\ProgramData\SelvaTermica`.
@@ -69,6 +83,8 @@ Al arrancar, el servicio deduce qué cabezal mueve cada ventilador por los nombr
 3. Si sonó el trasero, quedó bien. Si no, prueba otro canal.
 
 Si un ventilador sigue en 0 rpm y no hay cabezales libres girando, probablemente está conectado a un hub, a la fuente (Molex/SATA) o al controlador RGB de la caja: ahí la placa no puede leerlo ni controlarlo.
+
+Al actualizar desde la 0.2 o anterior, tu configuración pasa sola a este armado: el radiador queda en el conector que tenía «Frontal superior», el frontal inferior conserva el suyo y los ventiladores del techo y la bomba se asignan a los conectores que estén girando. Confírmalos con **Identificar**.
 
 **Corsair H55:** la bomba suele ir al conector `CPU_FAN` (o `AIO_PUMP`) y el ventilador del radiador a `CPU_OPT` u otro cabezal. El servicio nunca baja la bomba del mínimo de seguridad, 100 % por defecto. El radiador del H55 mide 120 mm.
 
