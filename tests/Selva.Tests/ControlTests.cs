@@ -41,9 +41,12 @@ public class ControllerTests
     static SelvaConfig Cfg(Action<FanConfig>? tweak = null)
     {
         var f = new FanConfig { Position = "f", Name = "Fan", Role = FanRole.Front, ChannelId = "ch", SourceSensors = { SensorAlias.Cpu },
-            Curve = new FanCurve((30, 20), (80, 100)), MinDuty = 20, Hysteresis = 3, RampUp = 100, RampDown = 100 };
+            Curve = new FanCurve((30, 20), (80, 100)), MinDuty = 20, Hysteresis = 3, RampUp = 100, RampDown = 100, SmoothingSeconds = 0 };
         tweak?.Invoke(f);
-        return new SelvaConfig { Fans = { f } }.Sanitize();
+        // Each test isolates one behaviour: smoothing and the sustained-critical delay have their own tests.
+        var cfg = new SelvaConfig { Fans = { f } };
+        cfg.Safety.CriticalSeconds = 0;
+        return cfg.Sanitize();
     }
 
     static (FanController ctl, Func<double, double, bool, FanController.Output> step) Make(SelvaConfig cfg, double? rpm = 1000)
@@ -112,6 +115,33 @@ public class ControllerTests
     {
         var (_, step) = Make(Cfg(f => { f.Role = FanRole.Pump; f.Mode = FanMode.Curve; f.Curve = new FanCurve((30, 10)); f.AllowZero = true; }));
         Assert.Equal(100, step(30, 1, false).Commands[0].Duty);
+    }
+
+    [Fact]
+    public void Smoothing_ignores_a_one_second_ryzen_spike()
+    {
+        // What the user's 3600X did: 72 °C, one sample at 82.5 °C, back to 72 °C.
+        var (_, step) = Make(Cfg(f => f.SmoothingSeconds = 6));
+        for (int i = 0; i < 10; i++) step(72, 1, false);
+        var steady = step(72, 1, false).Commands[0].Duty!.Value;
+        var spike = step(82.5, 1, false).Commands[0].Duty!.Value;
+        Assert.True(spike - steady < 4, $"{steady} -> {spike}");      // without smoothing it would jump ~17 points
+        for (int i = 0; i < 30; i++) step(82.5, 1, false);
+        Assert.Equal(100, step(82.5, 1, false).Commands[0].Duty);       // a sustained rise is still followed
+    }
+
+    [Fact]
+    public void Critical_needs_to_hold_for_a_few_seconds()
+    {
+        var cfg = Cfg(f => { f.Mode = FanMode.Fixed; f.FixedDuty = 30; });
+        cfg.Safety.CriticalSeconds = 3;
+        var (_, step) = Make(cfg);
+        Assert.Equal(30, step(96, 1, false).Commands[0].Duty);          // a spike
+        Assert.Equal(30, step(70, 1, false).Commands[0].Duty);
+        step(96, 1, false); step(96, 1, false); step(96, 1, false);
+        var o = step(96, 1, false);
+        Assert.Equal(100, o.Commands[0].Duty);
+        Assert.NotEmpty(o.Alerts);
     }
 
     [Fact]

@@ -23,6 +23,11 @@ public sealed class FanConfig
     public double MinDuty { get; set; } = 20;
     public bool AllowZero { get; set; }
     public double Hysteresis { get; set; } = 3;
+    /// <summary>
+    /// Time constant (s) of the moving average applied to the source temperature. Ryzen reports
+    /// 10 °C jumps within a second at light load; without smoothing the fans chase every spike.
+    /// </summary>
+    public double SmoothingSeconds { get; set; } = 6;
     /// <summary>Largest duty increase per second, in % points.</summary>
     public double RampUp { get; set; } = 12;
     /// <summary>Largest duty decrease per second, in % points. Slower than up so noise does not pump.</summary>
@@ -43,6 +48,8 @@ public sealed class SafetyConfig
 {
     public double CriticalCpu { get; set; } = 95;
     public double CriticalGpu { get; set; } = 90;
+    /// <summary>The critical temperature must hold this long before every fan goes to 100 % (ignores one-second spikes).</summary>
+    public double CriticalSeconds { get; set; } = 3;
     /// <summary>Seconds without a successful control cycle before every channel is handed back to the BIOS.</summary>
     public int WatchdogSeconds { get; set; } = 5;
     /// <summary>A fan driven at or above this duty that reports 0 rpm for <see cref="FaultSeconds"/> is reported as failed.</summary>
@@ -95,6 +102,7 @@ public sealed class SelvaConfig
     {
         Safety.CriticalCpu = Math.Clamp(Safety.CriticalCpu, 60, 105);
         Safety.CriticalGpu = Math.Clamp(Safety.CriticalGpu, 60, 100);
+        Safety.CriticalSeconds = Math.Clamp(Safety.CriticalSeconds, 0, 15);
         Safety.WatchdogSeconds = Math.Clamp(Safety.WatchdogSeconds, 2, 30);
         Safety.PumpMinDuty = Math.Clamp(Safety.PumpMinDuty, 60, 100);
         Safety.FaultSeconds = Math.Clamp(Safety.FaultSeconds, 3, 60);
@@ -107,6 +115,7 @@ public sealed class SelvaConfig
             f.MinDuty = Math.Clamp(f.MinDuty, 0, 100);
             f.FixedDuty = Math.Clamp(f.FixedDuty, 0, 100);
             f.Hysteresis = Math.Clamp(f.Hysteresis, 0, 10);
+            f.SmoothingSeconds = Math.Clamp(f.SmoothingSeconds, 0, 30);
             f.RampUp = Math.Clamp(f.RampUp, 1, 100);
             f.RampDown = Math.Clamp(f.RampDown, 1, 100);
             f.SourceSensors ??= new();

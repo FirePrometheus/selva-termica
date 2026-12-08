@@ -116,7 +116,8 @@ public static class ChannelMatcher
         bool knowRpm = rpm.Values.Any(v => v is not null);
 
         foreach (var f in cfg.Fans)
-            if (Ch(f.ChannelId) is { } c && IsBuiltIn(c))
+            // A fan the user created for it on purpose (role "Otro") is respected.
+            if (f.Role != FanRole.Other && Ch(f.ChannelId) is { } c && IsBuiltIn(c))
             {
                 f.ChannelId = null;
                 changes.Add($"{f.Name} estaba en «{c.Name}», el ventilador propio de la placa: vuelve a la BIOS.");

@@ -93,6 +93,12 @@ public sealed partial class FanViewModel : ObservableObject
         set { value = Math.Round(value, 1); if (Config.Hysteresis == value) return; Config.Hysteresis = value; Changed(); OnPropertyChanged(); }
     }
 
+    public double SmoothingSeconds
+    {
+        get => Config.SmoothingSeconds;
+        set { value = Math.Round(value); if (Config.SmoothingSeconds == value) return; Config.SmoothingSeconds = value; Changed(); OnPropertyChanged(); }
+    }
+
     public bool AllowZero
     {
         get => Config.AllowZero;

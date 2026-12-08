@@ -15,11 +15,13 @@ public sealed class FanController
     {
         public double? Duty;           // last commanded duty; null = BIOS/auto
         public double? EffTemp;        // temperature the curve was last evaluated at (hysteresis)
+        public double? Smoothed;       // moving average of the source temperature
         public DateTime KickUntil;
         public DateTime? ZeroRpmSince;
     }
 
     readonly Dictionary<string, State> _state = new();
+    DateTime? _hotSince;               // since when the critical temperature holds
     IReadOnlyList<SensorInfo> _sensors = Array.Empty<SensorInfo>();
     readonly Dictionary<string, List<string>> _resolved = new();
     List<string> _cpuTemps = new(), _gpuTemps = new();
@@ -53,7 +55,10 @@ public sealed class FanController
         var alerts = new List<string>();
 
         double? cpuMax = Max(_cpuTemps, inp.Values), gpuMax = Max(_gpuTemps, inp.Values);
-        bool critical = (cpuMax ?? 0) >= cfg.Safety.CriticalCpu || (gpuMax ?? 0) >= cfg.Safety.CriticalGpu;
+        bool hot = (cpuMax ?? 0) >= cfg.Safety.CriticalCpu || (gpuMax ?? 0) >= cfg.Safety.CriticalGpu;
+        _hotSince = hot ? _hotSince ?? inp.Now : null;
+        // Sustained, not a one-second spike: CPUs protect themselves at TjMax, the fans need not jump on every blip.
+        bool critical = hot && (inp.Now - _hotSince!.Value).TotalSeconds >= cfg.Safety.CriticalSeconds;
         if (critical) alerts.Add($"Temperatura crítica (CPU {Fmt(cpuMax)}, GPU {Fmt(gpuMax)}): todos los ventiladores al 100 %.");
         if (inp.SafeMode) alerts.Add("Modo seguro activo: todos los ventiladores al 100 %.");
 
@@ -65,7 +70,15 @@ public sealed class FanController
 
             var st = _state.TryGetValue(fan.ChannelId, out var s) ? s : _state[fan.ChannelId] = new State();
             fs.Rpm = inp.ChannelRpm.TryGetValue(fan.ChannelId, out var r) ? r : null;
-            var temp = SourceTemp(fan, inp.Values);
+            var raw = SourceTemp(fan, inp.Values);
+            double? temp = raw;
+            if (raw is { } rv)
+            {
+                // Exponential moving average with time constant SmoothingSeconds.
+                if (st.Smoothed is { } prevT && fan.SmoothingSeconds > 0)
+                    temp = st.Smoothed = prevT + (rv - prevT) * (1 - Math.Exp(-inp.Dt / fan.SmoothingSeconds));
+                else st.Smoothed = rv;
+            }
             fs.SourceTemp = temp;
 
             double? target;

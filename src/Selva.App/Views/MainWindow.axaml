@@ -233,7 +233,7 @@
                                Temperature="{Binding SourceTemp}" Duty="{Binding LiveDuty}" MinDuty="{Binding MinDuty}"
                                IsLocked="{Binding !IsCurve}"/>
 
-                <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="12" RowSpacing="6" IsVisible="{Binding IsEditableCurve}">
+                <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto,Auto,Auto,Auto" ColumnSpacing="12" RowSpacing="6" IsVisible="{Binding IsEditableCurve}">
                   <TextBlock Classes="label" Text="Velocidad fija" IsVisible="{Binding IsFixed}"/>
                   <Slider Grid.Column="1" Minimum="0" Maximum="100" Value="{Binding FixedDuty}" IsVisible="{Binding IsFixed}"/>
                   <TextBlock Grid.Column="2" Classes="num" Text="{Binding FixedDuty, StringFormat='{}{0:0} %'}" IsVisible="{Binding IsFixed}" VerticalAlignment="Center"/>
@@ -243,7 +243,10 @@
                   <TextBlock Grid.Row="2" Classes="label" Text="Histéresis"/>
                   <Slider Grid.Row="2" Grid.Column="1" Minimum="0" Maximum="8" Value="{Binding Hysteresis}" TickFrequency="0.5" IsSnapToTickEnabled="True"/>
                   <TextBlock Grid.Row="2" Grid.Column="2" Classes="num" Text="{Binding Hysteresis, StringFormat='{}{0:0.#} °C'}" VerticalAlignment="Center"/>
-                  <CheckBox Grid.Row="3" Grid.ColumnSpan="3" IsChecked="{Binding AllowZero}"
+                  <TextBlock Grid.Row="3" Classes="label" Text="Suavizado" ToolTip.Tip="Promedia la temperatura durante estos segundos. Los Ryzen saltan 10 °C en un segundo con carga liviana; sin suavizado los ventiladores persiguen cada salto."/>
+                  <Slider Grid.Row="3" Grid.Column="1" Minimum="0" Maximum="20" Value="{Binding SmoothingSeconds}" TickFrequency="1" IsSnapToTickEnabled="True"/>
+                  <TextBlock Grid.Row="3" Grid.Column="2" Classes="num" Text="{Binding SmoothingSeconds, StringFormat='{}{0:0} s'}" VerticalAlignment="Center"/>
+                  <CheckBox Grid.Row="4" Grid.ColumnSpan="3" IsChecked="{Binding AllowZero}"
                             Content="Permitir detenerlo (0 rpm) cuando la curva baje a 0 %; arranca con un impulso de 2 s al 60 %"/>
                 </Grid>
               </StackPanel>
@@ -383,6 +386,7 @@
                     <TextBlock Grid.Row="2" Classes="label" Text="Intervalo de muestreo (s)"/>
                     <NumericUpDown Grid.Row="2" Grid.Column="1" Value="{Binding SampleSeconds}" Minimum="0.25" Maximum="5" Increment="0.25" FormatString="0.00"/>
                   </Grid>
+                  <TextBlock Classes="dim" TextWrapping="Wrap" Text="La temperatura crítica tiene que mantenerse 3 s: los saltos de un segundo no disparan el 100 %. Los Ryzen 3000 llegan a 95 °C (TjMax) antes de bajar su frecuencia solos; con un umbral de CPU bajo, como 80 °C, el modo de emergencia se activa a cada rato aunque no haya peligro."/>
                   <TextBlock Classes="dim" TextWrapping="Wrap" Text="La memoria se lee cada 5 s y los discos cada 30 s, para no despertarlos ni gastar CPU."/>
                 </StackPanel>
               </Border>
