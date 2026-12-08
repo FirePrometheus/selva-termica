@@ -67,7 +67,7 @@ También existe el paquete `.zip` con `install.ps1`, para instalar desde PowerSh
 
 **No necesitas la aplicación LibreHardwareMonitor.** Selva Térmica trae su biblioteca dentro del servicio. Si la tienes abierta, ciérrala: dos programas que controlan los mismos ventiladores se pisan. Puedes desinstalarla; PawnIO sí debe quedar instalado.
 
-Si la app no encuentra el servicio, entra en **modo demostración**: un modelo térmico simulado de este mismo PC, para probar curvas y temas sin tocar nada.
+Si la app no encuentra el servicio, entra en **modo demostración** con una franja roja arriba: todo lo que muestra es simulado (temperaturas, ventiladores y cabezales), no tu PC. Sigue intentando conectarse cada 3 s y cambia sola a los datos reales cuando el servicio esté listo.
 
 ## Primer uso: asignar cada ventilador a su cabezal
 
@@ -76,7 +76,7 @@ Al arrancar, el servicio deduce qué cabezal mueve cada ventilador por los nombr
 - **«→ Trasero · sin giro»**: ese cabezal está en 0 rpm; casi siempre está vacío y el ventilador está en otro.
 - **«libre · girando»**: ahí hay un ventilador que no está asignado a nada.
 
-**Reasignar según giro** mueve los ventiladores de cabezales en 0 rpm a los que giran. Entre ventiladores parecidos el orden es una suposición, así que confirma cada uno:
+**Reasignar según giro** mueve los ventiladores de cabezales en 0 rpm a los que giran; **Deshacer** vuelve a los canales de antes. Un cabezal a más de 3000 rpm nunca se asigna solo a un ventilador de caja, porque probablemente es una bomba: si un ventilador de caja gira así, la app te avisa para que lo compruebes con **Identificar**. Entre ventiladores parecidos el orden es una suposición, así que confirma cada uno:
 
 1. Elige el ventilador, por ejemplo *Trasero*, y su **Canal (cabezal)**.
 2. Pulsa **Identificar**: ese canal gira al 100 % durante 6 s y los demás bajan al 20 % (la bomba se queda al 100 %).
@@ -92,7 +92,7 @@ Al actualizar desde la 0.2 o anterior, tu configuración pasa sola a este armado
 
 En **Componentes**, cada pieza tiene una ficha cuyos campos indican de dónde salió cada dato:
 
-- **Detectado en este PC:** en el primer arranque, el servicio lee de Windows (WMI/SMBIOS) y de los sensores el procesador, la placa base y su BIOS, la tarjeta de video con su memoria y driver, la RAM (módulos, tipo, velocidad) y los discos. Los agrega a tu lista y guarda el inventario en `C:\Program Files\SelvaTermica\datos\equipo.json`. Para repetirlo: **Detectar componentes de este PC**. La caja, el AIO y los ventiladores no tienen conexión de datos con el PC, así que esos se agregan a mano o desde el catálogo.
+- **Detectado en este PC:** en el primer arranque, el servicio lee de Windows (WMI/SMBIOS) y de los sensores el procesador, la placa base y su BIOS, la tarjeta de video con su memoria y driver, la RAM (un componente por tipo de módulo, con sus ranuras) y cada disco físico con sus letras de unidad. Los agrega a tu lista y guarda el inventario en `C:\Program Files\SelvaTermica\datos\equipo.json`. Para repetirlo: **Detectar componentes de este PC**. La caja, el AIO y los ventiladores no tienen conexión de datos con el PC, así que esos se agregan a mano o desde el catálogo.
 
 - **Catálogo:** incluye la H200 TG RGB, el H55 y la GeForce GTX 970 (especificación de referencia de NVIDIA). Puedes agregar fichas propias en `%AppData%\SelvaTermica\catalog\*.json`.
 - **Leer ficha:** pega el enlace de la página del fabricante o de una tienda. Se leen las tablas de especificaciones, la lista de definiciones y el JSON-LD de la página.

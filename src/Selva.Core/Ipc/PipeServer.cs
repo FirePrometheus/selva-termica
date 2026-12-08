@@ -30,6 +30,7 @@ public sealed class PipeServer : IDisposable
         _factory = () => f(PipeName);
         _engine.SnapshotReady += s => Broadcast("snapshot", s);
         _engine.ConfigChanged += c => Broadcast("config", c);
+        _engine.MachineChanged += m => Broadcast("machine", m);
     }
 
     public void Start() => _accept = Task.Run(AcceptLoop);

@@ -83,6 +83,8 @@ public sealed class SelvaConfig
     public bool InventoryMerged { get; set; }
     /// <summary>Set by a migration that moved fans: on the next start, fans on silent headers move to spinning ones.</summary>
     public bool ReassignPending { get; set; }
+    /// <summary>Headers before the last automatic reassignment (position → channel), so it can be undone.</summary>
+    public Dictionary<string, string?>? PreviousChannels { get; set; }
 
     public FanConfig? Fan(string position) => Fans.FirstOrDefault(f => f.Position == position);
 

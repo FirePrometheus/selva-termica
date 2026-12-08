@@ -60,6 +60,9 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
     [ObservableProperty] private string _themeMessage = "";
     [ObservableProperty] private bool _simulatedLoad;
     [ObservableProperty] private string _addMessage = "";
+    [ObservableProperty] private bool _showDemoBanner;
+    [ObservableProperty] private bool _canUndoReassign;
+    [ObservableProperty] private string _localWarnings = "";
     [ObservableProperty] private string _detectMessage = "";
 
     public MainViewModel()
@@ -80,11 +83,15 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
             var cfg = ConfigStore.Load(ConfigStore.DemoPath);
             link = await Task.Run(() => (IEngineLink)new LocalEngineLink(new SimulatedBackend(), cfg, ConfigStore.DemoPath));
             IsDemo = true;
+            ShowDemoBanner = !forceDemo;
             Connection = forceDemo ? "Modo demostración" : "Servicio no encontrado · modo demostración";
+            // Opened before the service was ready (e.g. at logon): keep trying and switch over by itself.
+            if (!forceDemo) StartReconnectLoop();
         }
         else
         {
             IsDemo = false;
+            ShowDemoBanner = false;
             Connection = "Conectado al servicio";
             link.Disconnected += () => Dispatcher.UIThread.Post(OnDisconnected);
         }
@@ -99,6 +106,7 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
         ApplyConfig(link.Config);
         SafeMode = link.SafeMode;
         link.Snapshot += s => Dispatcher.UIThread.Post(() => OnSnapshot(s));
+        link.MachineChanged += m => Dispatcher.UIThread.Post(() => { if (ReferenceEquals(_link, link)) Machine = m; });
         link.ConfigChanged += c => Dispatcher.UIThread.Post(() =>
         {
             if ((DateTime.UtcNow - _lastLocalEdit).TotalSeconds > 2) ApplyConfig(c);
@@ -109,6 +117,11 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
     {
         IsConnected = false;
         Connection = "Servicio desconectado · reintentando…";
+        StartReconnectLoop();
+    }
+
+    void StartReconnectLoop()
+    {
         _reconnect?.Cancel();
         _reconnect = new CancellationTokenSource();
         var ct = _reconnect.Token;
@@ -169,8 +182,12 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
         _channelRpm = s.ChannelRpm;
         foreach (var row in ChannelRows)
             row.Update(s.ChannelRpm.TryGetValue(row.Id, out var r) ? r : null, Fans.FirstOrDefault(f => f.Config.ChannelId == row.Id)?.Name);
-        HasAlerts = s.Alerts.Count > 0;
-        AlertText = string.Join("   ·   ", s.Alerts);
+        var alerts = s.Alerts.ToList();
+        // A case fan header spinning like a pump: probably the pump, and a curve could slow it down.
+        foreach (var f in Fans.Where(f => f.State is { Rpm: > ChannelMatcher.PumpLikeRpm } && f.Config.Role is not (FanRole.Pump or FanRole.Gpu)))
+            alerts.Add($"{f.Name} gira a {f.State!.Rpm:0} rpm, más que un ventilador de caja: ¿es la bomba? Pulsa «Identificar» y, si es la bomba, asígnale ese canal a «Bomba H55».");
+        HasAlerts = alerts.Count > 0;
+        AlertText = string.Join("   ·   ", alerts);
         if (s.SafeMode != SafeMode) { _safeMode = s.SafeMode; OnPropertyChanged(nameof(SafeMode)); }
         Usage = s.Simulated
             ? $"muestreo {Config.Sampling.FastMs / 1000.0:0.#} s · datos simulados"
@@ -195,6 +212,7 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
         _activeProfile = cfg.ActiveProfile; OnPropertyChanged(nameof(ActiveProfile));
         OnPropertyChanged(nameof(CriticalCpu)); OnPropertyChanged(nameof(CriticalGpu)); OnPropertyChanged(nameof(SampleSeconds)); OnPropertyChanged(nameof(Animations));
         UpdateBuildSummary();
+        CanUndoReassign = cfg.PreviousChannels is not null;
     }
 
     void UpdateBuildSummary()
@@ -266,14 +284,26 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
         foreach (var f in Fans) f.RefreshAll();
         if (changes.Count == 0)
         {
+            Config.PreviousChannels = null;
             var free = ChannelRows.Where(r => r.Rpm is > 0 && !Fans.Any(f => f.Config.ChannelId == r.Id)).Select(r => r.Name).ToList();
             Toast(free.Count == 0 ? "No hay cabezales libres girando: los ventiladores en 0 rpm pueden estar conectados a un hub, a la fuente o desconectados."
                                   : "No cambió nada. Cabezales libres que giran: " + string.Join(", ", free) + ". Asígnalos a mano y confírmalos con «Identificar».");
             return;
         }
+        CanUndoReassign = true;
         ScheduleApply();
         Toast("Reasignado: " + string.Join(" · ", changes.Select(c => $"{c.Fan.Name} → {(c.To is null ? "sin canal" : ChannelName(c.To))}")) +
               ". Confirma cada uno con «Identificar»: el orden entre ventiladores parecidos es una suposición.");
+    }
+
+    [RelayCommand]
+    void UndoReassign()
+    {
+        if (!ChannelMatcher.Undo(Config)) return;
+        foreach (var f in Fans) f.RefreshAll();
+        CanUndoReassign = false;
+        ScheduleApply();
+        Toast("Se restauraron los canales que había antes de la última reasignación.");
     }
 
     [RelayCommand]
@@ -281,7 +311,8 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
     {
         if (Machine.Detected.Count == 0)
         {
-            DetectMessage = IsDemo ? "En modo demostración no hay hardware real que detectar." : "Windows no informó componentes. ¿El servicio corre como administrador (LocalSystem)?";
+            DetectMessage = IsDemo ? "Estás en modo demostración: no hay hardware real que detectar. Abre la app cuando el servicio esté en marcha."
+                                   : "El servicio todavía está leyendo el hardware (tarda unos segundos al arrancar). Vuelve a pulsar en un momento.";
             return;
         }
         var r = InventoryMerger.Merge(Config.Components, Machine.Detected, Catalog);

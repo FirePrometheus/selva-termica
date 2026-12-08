@@ -12,10 +12,17 @@ namespace Selva.Hardware.Lhm;
 /// </summary>
 static class WindowsInventory
 {
-    public static List<DetectedPart> Read(IComputer pc, int boardFanHeaders)
+    public sealed record SensorSnap(SensorType SensorType, string Name, float? Value);
+    public sealed record HwSnap(HardwareType HardwareType, string Name, List<SensorSnap> Sensors);
+
+    /// <summary>Copies what the inventory needs from LibreHardwareMonitor; call under the backend lock (fast).</summary>
+    public static List<HwSnap> Snapshot(IComputer pc) =>
+        All(pc.Hardware).Select(h => new HwSnap(h.HardwareType, h.Name, h.Sensors.Select(x => new SensorSnap(x.SensorType, x.Name, x.Value)).ToList())).ToList();
+
+    /// <summary>Slow (WMI); runs without the backend lock so fan control never waits for it.</summary>
+    public static List<DetectedPart> Read(List<HwSnap> hw, int boardFanHeaders)
     {
         var parts = new List<DetectedPart>();
-        var hw = All(pc.Hardware).ToList();
         Try(() => Cpu(parts, hw));
         Try(() => Board(parts, hw, boardFanHeaders));
         Try(() => Gpus(parts, hw));
@@ -24,7 +31,7 @@ static class WindowsInventory
         return parts;
     }
 
-    static void Cpu(List<DetectedPart> parts, List<IHardware> hw)
+    static void Cpu(List<DetectedPart> parts, List<HwSnap> hw)
     {
         foreach (var o in Query("SELECT Name, NumberOfCores, NumberOfLogicalProcessors, MaxClockSpeed, SocketDesignation FROM Win32_Processor"))
         {
@@ -37,7 +44,7 @@ static class WindowsInventory
         }
     }
 
-    static void Board(List<DetectedPart> parts, List<IHardware> hw, int fanHeaders)
+    static void Board(List<DetectedPart> parts, List<HwSnap> hw, int fanHeaders)
     {
         var p = new DetectedPart { Kind = "motherboard" };
         foreach (var o in Query("SELECT Manufacturer, Product FROM Win32_BaseBoard"))
@@ -61,7 +68,7 @@ static class WindowsInventory
         if (p.Model.Length > 0) parts.Add(p);
     }
 
-    static void Gpus(List<DetectedPart> parts, List<IHardware> hw)
+    static void Gpus(List<DetectedPart> parts, List<HwSnap> hw)
     {
         var gpus = hw.Where(h => h.HardwareType is HardwareType.GpuNvidia or HardwareType.GpuAmd or HardwareType.GpuIntel).ToList();
         var wmi = Query("SELECT Name, AdapterRAM, DriverVersion, PNPDeviceID FROM Win32_VideoController")
@@ -91,32 +98,42 @@ static class WindowsInventory
         }
     }
 
+    /// <summary>One component per kind of module, so a kit of 2 × 8 GB and a loose 16 GB stick both show up.</summary>
     static void Memory(List<DetectedPart> parts)
     {
-        var mods = Query("SELECT Capacity, Speed, ConfiguredClockSpeed, Manufacturer, PartNumber, SMBIOSMemoryType FROM Win32_PhysicalMemory").ToList();
+        var mods = Query("SELECT Capacity, Speed, ConfiguredClockSpeed, Manufacturer, PartNumber, SMBIOSMemoryType, DeviceLocator FROM Win32_PhysicalMemory").ToList();
         if (mods.Count == 0) return;
-        var sizes = mods.Select(o => (double)(Num(o, "Capacity") ?? 0)).ToList();
-        var part = mods.Select(o => Clean(Str(o, "PartNumber"))).FirstOrDefault(x => x is not null);
-        var maker = mods.Select(o => Clean(Str(o, "Manufacturer"))).FirstOrDefault(x => x is not null && !x.StartsWith("0") && !x.Contains("Unknown", StringComparison.OrdinalIgnoreCase));
-        var total = sizes.Sum();
-        var p = new DetectedPart
+        var groups = mods.GroupBy(o => (Maker: Maker(Clean(Str(o, "Manufacturer"))), Part: Clean(Str(o, "PartNumber")), Size: Num(o, "Capacity") ?? 0)).ToList();
+        foreach (var g in groups)
         {
-            Kind = "memory",
-            Model = string.Join(" ", new[] { maker, part }.Where(x => x is not null)) is { Length: > 0 } m ? m : $"RAM {Gb(total)}",
-        };
-        p.Fields["capacidad"] = sizes.Distinct().Count() == 1 && sizes.Count > 1 ? $"{Gb(total)} ({sizes.Count} × {Gb(sizes[0])})" : Gb(total);
-        p.Fields["modulos"] = mods.Count.ToString(CultureInfo.InvariantCulture);
-        var type = Num(mods[0], "SMBIOSMemoryType") switch { 20 => "DDR", 21 => "DDR2", 24 => "DDR3", 26 => "DDR4", 34 => "DDR5", _ => null };
-        if (type is not null) p.Fields["tipo"] = type;
-        var rated = mods.Select(o => Num(o, "Speed")).Max();
-        var conf = mods.Select(o => Num(o, "ConfiguredClockSpeed")).Max();
-        if (rated is > 0) p.Fields["velocidad"] = conf is > 0 && conf != rated ? $"{rated} MT/s (funcionando a {conf})" : $"{rated} MT/s";
-        parts.Add(p);
+            var list = g.ToList();
+            double size = g.Key.Size;
+            var name = string.Join(" ", new[] { g.Key.Maker, g.Key.Part }.Where(x => x is not null));
+            var p = new DetectedPart { Kind = "memory", Model = name.Length > 0 ? name : $"Módulo de {Gb(size)}" };
+            p.Fields["capacidad"] = list.Count > 1 ? $"{Gb(size * list.Count)} ({list.Count} × {Gb(size)})" : Gb(size);
+            p.Fields["modulos"] = string.Join(", ", list.Select(o => Clean(Str(o, "DeviceLocator"))).Where(x => x is not null)) is { Length: > 0 } slots
+                ? $"{list.Count} · {slots}" : list.Count.ToString(CultureInfo.InvariantCulture);
+            var type = Num(list[0], "SMBIOSMemoryType") switch { 20 => "DDR", 21 => "DDR2", 24 => "DDR3", 26 => "DDR4", 34 => "DDR5", _ => null };
+            if (type is not null) p.Fields["tipo"] = type;
+            var rated = list.Select(o => Num(o, "Speed")).Max();
+            var conf = list.Select(o => Num(o, "ConfiguredClockSpeed")).Max();
+            if (rated is > 0) p.Fields["velocidad"] = conf is > 0 && conf != rated ? $"{rated} MT/s (funcionando a {conf})" : $"{rated} MT/s";
+            parts.Add(p);
+        }
     }
 
-    static void Disks(List<DetectedPart> parts, List<IHardware> hw)
+    /// <summary>SMBIOS often stores the maker as a JEDEC code ("04CD") or "Unknown"; drop those.</summary>
+    static string? Maker(string? m) =>
+        m is null || m.Contains("Unknown", StringComparison.OrdinalIgnoreCase) || System.Text.RegularExpressions.Regex.IsMatch(m, "^[0-9A-Fa-f]{4,}$") ? null : m;
+
+    static void Disks(List<DetectedPart> parts, List<HwSnap> hw)
     {
-        var found = Query("SELECT FriendlyName, MediaType, BusType, Size FROM MSFT_PhysicalDisk", @"root\Microsoft\Windows\Storage").ToList();
+        var found = Query("SELECT DeviceId, FriendlyName, MediaType, BusType, Size FROM MSFT_PhysicalDisk", @"root\Microsoft\Windows\Storage").ToList();
+        // Drive letters per disk number, so each disk can be matched with what Explorer shows.
+        var letters = Query("SELECT DiskNumber, DriveLetter FROM MSFT_Partition", @"root\Microsoft\Windows\Storage")
+            .Select(o => (Disk: Num(o, "DiskNumber"), Letter: o["DriveLetter"] is char c && c != '\0' ? c.ToString() : Str(o, "DriveLetter")))
+            .Where(x => x.Disk is not null && !string.IsNullOrWhiteSpace(x.Letter) && x.Letter != "\0")
+            .GroupBy(x => x.Disk!.Value).ToDictionary(g => g.Key, g => string.Join(", ", g.Select(x => x.Letter + ":").OrderBy(x => x)));
         foreach (var o in found)
         {
             var bus = Num(o, "BusType");
@@ -129,6 +146,7 @@ static class WindowsInventory
             var iface = bus switch { 17 => "NVMe", 11 => "SATA", 8 => "RAID", 10 => "SAS", _ => null };
             if (media is not null || iface == "NVMe") p.Fields["tipo"] = iface == "NVMe" ? "SSD NVMe" : media!;
             if (iface is not null) p.Fields["interfaz"] = iface;
+            if (ulong.TryParse(Str(o, "DeviceId"), out var num) && letters.TryGetValue(num, out var l)) p.Fields["unidades"] = l;
             parts.Add(p);
         }
         if (found.Count == 0)

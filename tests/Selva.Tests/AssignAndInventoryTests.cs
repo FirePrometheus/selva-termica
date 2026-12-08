@@ -69,7 +69,7 @@ public class AssignAndInventoryTests
         var ch = AsusHeaders();
         var cfg = V1UserConfig(ch);
         Assert.True(ConfigMigration.Apply(cfg));
-        Assert.Equal(2, cfg.Version);
+        Assert.Equal(ConfigMigration.Current, cfg.Version);
         Assert.Equal(new[] { "front-1", "front-3", "top-1", "top-2", "pump", "gpu" }, cfg.Fans.Select(f => f.Position));
         Assert.Equal(FanRole.RadiatorFan, cfg.Fan("front-1")!.Role);
         Assert.Equal("Chassis Fan #1", Name(cfg, "front-1", ch));   // the header of the old "Frontal superior"
@@ -99,6 +99,41 @@ public class AssignAndInventoryTests
         Assert.True(ConfigMigration.Apply(cfg));
         Assert.Contains(cfg.Fans, f => f.Position == "rear-1");
         Assert.False(cfg.ReassignPending);
+    }
+
+    [Fact]
+    public void Pump_fast_header_never_goes_to_a_case_fan_and_reassign_can_be_undone()
+    {
+        var ch = AsusHeaders();
+        var cfg = V1UserConfig(ch);
+        ConfigMigration.Apply(cfg);
+        var before = cfg.Fans.ToDictionary(f => f.Position, f => f.ChannelId);
+        // What 0.3.0 saw on the user's PC: four board headers spinning, two of them very fast.
+        var rpm = Rpm(ch, ("Chassis Fan #1", 1475), ("Chassis Fan #2", 1479), ("CPU Fan", 5672), ("Chassis Fan #4", 4232));
+        ChannelMatcher.Reassign(cfg, ch, rpm);
+        Assert.Equal("CPU Fan", Name(cfg, "pump", ch));
+        Assert.Null(cfg.Fan("top-1")!.ChannelId);   // 4232 rpm is not a 120 mm roof fan: left for the user to identify
+        Assert.Null(cfg.Fan("top-2")!.ChannelId);
+        Assert.True(ChannelMatcher.Undo(cfg));
+        Assert.Equal(before, cfg.Fans.ToDictionary(f => f.Position, f => f.ChannelId));
+        Assert.Null(cfg.PreviousChannels);
+    }
+
+    [Fact]
+    public void Simulator_parts_are_removed_and_detection_runs_again()
+    {
+        var cfg = DefaultBuild.Create();
+        cfg.Version = 2; cfg.InventoryMerged = true;
+        InventoryMerger.Merge(cfg.Components, new[]
+        {
+            new DetectedPart { Kind = "cpu", Model = "AMD Ryzen 5 3600 6-Core Processor", Fields = { ["socket"] = "AM4" } },
+            new DetectedPart { Kind = "memory", Model = "Kingston KHX3200C16D4/8GX", Fields = { ["tipo"] = "DDR4" } },
+            new DetectedPart { Kind = "gpu", Model = "NVIDIA GeForce GTX 970", Fields = { ["memoria"] = "4 GB" } },
+        }, SpecCatalog.Builtin);
+        Assert.True(ConfigMigration.Apply(cfg));
+        Assert.DoesNotContain(cfg.Components, c => c.Kind is "cpu" or "memory");
+        Assert.Contains(cfg.Components, c => c.Model == "NVIDIA GeForce GTX 970"); // real for this user, and has catalog data
+        Assert.False(cfg.InventoryMerged);
     }
 
     static string Id(List<FanChannelInfo> ch, string name) => ch.Single(c => c.Name == name).Id;

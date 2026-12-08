@@ -101,7 +101,7 @@ public static class SpecSchema
         "cpu" => new[] { ("socket", "Socket"), ("nucleos", "Núcleos / hilos"), ("frecuencia", "Frecuencia"), ("tdp", "TDP"), ("tjmax", "Temperatura máx. (TjMax)") },
         "motherboard" => new[] { ("fabricante", "Fabricante"), ("formato", "Formato"), ("chipset", "Chipset"), ("socket", "Socket"), ("cabezales_fan", "Cabezales de ventilador"), ("super_io", "Chip Super I/O"), ("bios", "BIOS") },
         "memory" => new[] { ("capacidad", "Capacidad"), ("tipo", "Tipo"), ("velocidad", "Velocidad"), ("modulos", "Módulos") },
-        "storage" => new[] { ("capacidad", "Capacidad"), ("tipo", "Tipo"), ("interfaz", "Interfaz") },
+        "storage" => new[] { ("capacidad", "Capacidad"), ("tipo", "Tipo"), ("interfaz", "Interfaz"), ("unidades", "Unidades") },
         "fan" => new[] { ("tamano", "Tamaño"), ("velocidad", "Velocidad"), ("flujo_aire", "Flujo de aire"), ("presion_estatica", "Presión estática"), ("ruido", "Ruido"), ("conector", "Conector") },
         "psu" => new[] { ("potencia", "Potencia"), ("eficiencia", "Eficiencia"), ("largo", "Largo"), ("modular", "Modular") },
         _ => Array.Empty<(string, string)>(),

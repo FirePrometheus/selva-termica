@@ -27,6 +27,19 @@ public sealed class LhmBackend : IHardwareBackend
     readonly Dictionary<UpdateClass, List<IHardware>> _byClass = new();
     readonly object _lock = new();
     bool _open;
+    int _boardHeaders;
+
+    public List<DetectedPart> ReadInventory()
+    {
+        List<WindowsInventory.HwSnap> hw;
+        lock (_lock)
+        {
+            if (!_open) return new();
+            hw = WindowsInventory.Snapshot(_pc);
+        }
+        try { return WindowsInventory.Read(hw, _boardHeaders); }
+        catch (Exception) { return new(); /* a convenience: sensors and fans work without it */ }
+    }
 
     public string Name => "LibreHardwareMonitor";
     public bool IsSimulated => false;
@@ -67,8 +80,7 @@ public sealed class LhmBackend : IHardwareBackend
                 }
             }
         }
-        try { info.Detected = WindowsInventory.Read(_pc, info.Channels.Count(c => c.HardwareKind is HardwareKind.SuperIo or HardwareKind.Motherboard)); }
-        catch (Exception) { /* inventory is a convenience; sensors and fans work without it */ }
+        _boardHeaders = info.Channels.Count(c => c.HardwareKind is HardwareKind.SuperIo or HardwareKind.Motherboard);
         if (PawnIoInstalled() is false)
             info.Notes.Add("PawnIO no está instalado: sin él no hay temperatura de CPU ni control de los cabezales de la placa. Instálalo desde https://pawnio.eu y reinicia el servicio.");
         if (!info.Channels.Any(c => c.HardwareKind is HardwareKind.SuperIo or HardwareKind.Motherboard))

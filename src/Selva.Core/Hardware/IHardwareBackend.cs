@@ -18,4 +18,9 @@ public interface IHardwareBackend : IDisposable
     /// <summary>Gives a channel back to the BIOS / driver default.</summary>
     void Restore(string channelId);
     void RestoreAll();
+    /// <summary>
+    /// What the PC reports about itself (CPU, board, GPU, RAM, disks). Slow (WMI): the engine calls it
+    /// on a background thread after fan control is running. Simulated backends report nothing.
+    /// </summary>
+    List<DetectedPart> ReadInventory() => new();
 }

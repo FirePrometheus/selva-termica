@@ -36,6 +36,13 @@
     </Border>
 
     <!-- Alerts and messages -->
+    <Border DockPanel.Dock="Top" Background="{DynamicResource Lava}" Padding="14,10" IsVisible="{Binding ShowDemoBanner}">
+      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+        <TextBlock TextWrapping="Wrap" Foreground="White" FontWeight="SemiBold"
+                   Text="Sin conexión con el servicio: todo lo que ves es SIMULADO. Ni las temperaturas, ni los ventiladores, ni los componentes son de tu PC. Reintentando cada 3 s; si no conecta, revisa que el servicio «Selva Térmica» esté iniciado."/>
+        <Button Grid.Column="1" Classes="small" Content="Reintentar ahora" Command="{Binding RetryServiceCommand}" VerticalAlignment="Center"/>
+      </Grid>
+    </Border>
     <Border DockPanel.Dock="Top" Classes="alert" IsVisible="{Binding HasAlerts}">
       <TextBlock Text="{Binding AlertText}" TextWrapping="Wrap" Foreground="#FFD2C4"/>
     </Border>
@@ -154,8 +161,12 @@
                     </DataTemplate>
                   </ItemsControl.ItemTemplate>
                 </ItemsControl>
-                <Button Classes="accent small" Content="Reasignar según giro" Command="{Binding ReassignByRpmCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
-                        ToolTip.Tip="Los ventiladores asignados a un cabezal en 0 rpm pasan a cabezales que sí giran. Confirma cada uno con «Identificar»."/>
+<Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
+                  <Button Classes="accent small" Content="Reasignar según giro" Command="{Binding ReassignByRpmCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                          ToolTip.Tip="Los ventiladores asignados a un cabezal en 0 rpm pasan a cabezales que sí giran. Confirma cada uno con «Identificar»."/>
+                  <Button Grid.Column="1" Classes="small" Content="Deshacer" Command="{Binding UndoReassignCommand}" IsVisible="{Binding CanUndoReassign}"
+                          ToolTip.Tip="Vuelve a los canales que había antes de la última reasignación."/>
+                </Grid>
                 <TextBlock Classes="dim" FontSize="12" TextWrapping="Wrap"
                            Text="Para confirmar: elige el ventilador, su canal y pulsa «Identificar»; sólo ese girará al máximo durante 6 s."/>
               </StackPanel>

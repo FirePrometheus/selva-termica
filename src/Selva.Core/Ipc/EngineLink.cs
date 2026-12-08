@@ -16,6 +16,8 @@ public interface IEngineLink : IAsyncDisposable
     bool SafeMode { get; }
     event Action<Snapshot>? Snapshot;
     event Action<SelvaConfig>? ConfigChanged;
+    /// <summary>The machine description changed (the inventory arrives a few seconds after start).</summary>
+    event Action<MachineInfo>? MachineChanged;
     event Action? Disconnected;
     Task SetConfigAsync(SelvaConfig cfg);
     Task SetSafeAsync(bool on);
@@ -35,6 +37,7 @@ public sealed class LocalEngineLink : IEngineLink
         if (persistPath is not null) _engine.Persist = c => { try { ConfigStore.Save(persistPath, c); } catch { } };
         _engine.SnapshotReady += s => Snapshot?.Invoke(s);
         _engine.ConfigChanged += c => ConfigChanged?.Invoke(c);
+        _engine.MachineChanged += m => MachineChanged?.Invoke(m);
         _engine.Start();
     }
 
@@ -45,6 +48,7 @@ public sealed class LocalEngineLink : IEngineLink
     public bool SafeMode => _engine.SafeMode;
     public event Action<Snapshot>? Snapshot;
     public event Action<SelvaConfig>? ConfigChanged;
+    public event Action<MachineInfo>? MachineChanged;
     public event Action? Disconnected { add { } remove { } }
     public Task SetConfigAsync(SelvaConfig cfg) { _engine.UpdateConfig(cfg); return Task.CompletedTask; }
     public Task SetSafeAsync(bool on) { _engine.SetSafeMode(on); return Task.CompletedTask; }
@@ -107,6 +111,9 @@ public sealed class PipeEngineLink : IEngineLink
                     case "config":
                         if (Protocol.Payload<SelvaConfig>(env) is { } c) { _hello.Config = c; ConfigChanged?.Invoke(c); }
                         break;
+                    case "machine":
+                        if (Protocol.Payload<MachineInfo>(env) is { } m) { _hello.Machine = m; MachineChanged?.Invoke(m); }
+                        break;
                 }
             }
         }
@@ -128,6 +135,7 @@ public sealed class PipeEngineLink : IEngineLink
     public bool SafeMode { get; private set; }
     public event Action<Snapshot>? Snapshot;
     public event Action<SelvaConfig>? ConfigChanged;
+    public event Action<MachineInfo>? MachineChanged;
     public event Action? Disconnected;
     public Task SetConfigAsync(SelvaConfig cfg) => Send("setConfig", cfg);
     public Task SetSafeAsync(bool on) { SafeMode = on; return Send("safe", new Protocol.SafeRequest { On = on }); }

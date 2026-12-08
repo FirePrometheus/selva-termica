@@ -36,6 +36,8 @@ public sealed class SelvaEngine : IDisposable
     public Snapshot? Last { get; private set; }
     public event Action<Snapshot>? SnapshotReady;
     public event Action<SelvaConfig>? ConfigChanged;
+    /// <summary>Raised once the inventory (<see cref="MachineInfo.Detected"/>) has been read.</summary>
+    public event Action<MachineInfo>? MachineChanged;
     public Action<SelvaConfig>? Persist { get; set; }
     /// <summary>Loop period. Sensor classes have their own, longer intervals.</summary>
     public int TickMs { get; set; } = 250;
@@ -67,13 +69,6 @@ public sealed class SelvaEngine : IDisposable
                 changed = true;
             }
             else changed = ChannelMatcher.AutoAssign(_cfg, Machine.Channels, rpm) > 0;
-            // First run: add what the PC reports about itself (CPU, board, GPU, RAM, disks).
-            if (!_cfg.InventoryMerged && Machine.Detected.Count > 0)
-            {
-                Specs.InventoryMerger.Merge(_cfg.Components, Machine.Detected, Specs.SpecCatalog.Builtin);
-                _cfg.InventoryMerged = true;
-                changed = true;
-            }
             if (changed) Persist?.Invoke(_cfg.Clone());
         }
         var now = DateTime.UtcNow;
@@ -82,6 +77,8 @@ public sealed class SelvaEngine : IDisposable
         _loop = new Thread(Loop) { IsBackground = true, Name = "selva-loop", Priority = ThreadPriority.AboveNormal };
         _watchdog = new Thread(Watchdog) { IsBackground = true, Name = "selva-watchdog" };
         _loop.Start(); _watchdog.Start();
+        // WMI can take seconds: read the inventory only once fans are under control and clients can connect.
+        _ = Task.Run(ReadInventory);
     }
 
     /// <summary>Tachometer of every header, assigned or not, so the app can show which ones are spinning.</summary>
@@ -90,6 +87,29 @@ public sealed class SelvaEngine : IDisposable
             c.RpmSensorId is null ? null
             : values is not null && values.TryGetValue(c.RpmSensorId, out var v) ? (double?)v
             : (double?)_hw.Read(c.RpmSensorId));
+
+    void ReadInventory()
+    {
+        List<DetectedPart> parts;
+        try { parts = _hw.ReadInventory(); } catch { return; }
+        if (_stop) return;
+        Machine.Detected = parts;
+        SelvaConfig? merged = null;
+        lock (_cfgLock)
+        {
+            // First run only: add what the PC reports about itself (CPU, board, GPU, RAM, disks).
+            if (!_cfg.InventoryMerged && parts.Count > 0 && !_hw.IsSimulated)
+            {
+                var next = _cfg.Clone();
+                Specs.InventoryMerger.Merge(next.Components, parts, Specs.SpecCatalog.Builtin);
+                next.InventoryMerged = true;
+                _cfg = next;
+                merged = next.Clone();
+            }
+        }
+        MachineChanged?.Invoke(Machine);
+        if (merged is not null) { Persist?.Invoke(merged); ConfigChanged?.Invoke(merged); }
+    }
 
     public static UpdateClass ClassOf(HardwareKind k) => k switch
     {
